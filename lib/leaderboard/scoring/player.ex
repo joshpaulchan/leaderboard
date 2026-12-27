@@ -23,11 +23,13 @@ defmodule Leaderboard.Scoring.Player do
 
     create :create do
       accept [:name, :emoji, :color]
+      change Changes.RequireFreeName
     end
 
     update :update do
       accept [:name, :emoji, :color]
       require_atomic? false
+      change Changes.RequireFreeName
       change Changes.AnnouncePlayer
     end
   end

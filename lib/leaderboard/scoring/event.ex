@@ -51,6 +51,12 @@ defmodule Leaderboard.Scoring.Event do
       end
     end
 
+    # Takes the night's games and points with it.
+    destroy :destroy do
+      primary? true
+      require_atomic? false
+    end
+
     update :finish do
       require_atomic? false
       argument :accept_tie, :boolean, default: false, allow_nil?: false
@@ -65,7 +71,7 @@ defmodule Leaderboard.Scoring.Event do
   end
 
   policies do
-    policy action([:recent, :create, :update, :reset_scorekeeper_token]) do
+    policy action([:recent, :create, :update, :destroy, :reset_scorekeeper_token]) do
       authorize_if Checks.Admin
     end
 
@@ -88,6 +94,7 @@ defmodule Leaderboard.Scoring.Event do
     module LeaderboardWeb.Endpoint
     prefix "event"
     publish_all :update, [:id]
+    publish_all :destroy, [:id]
   end
 
   validations do

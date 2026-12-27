@@ -52,6 +52,29 @@ defmodule LeaderboardWeb.AdminEventLive do
     end
   end
 
+  def handle_event("remove", %{"participant" => id}, socket) do
+    case Scoring.remove_participant(id, opts(socket)) do
+      :ok ->
+        {:noreply, load(socket, socket.assigns.event)}
+
+      error ->
+        {:noreply, socket |> put_flash(:error, message(error)) |> load(socket.assigns.event)}
+    end
+  end
+
+  def handle_event("delete-night", _params, socket) do
+    case Scoring.delete_event(socket.assigns.event, opts(socket)) do
+      :ok ->
+        {:noreply,
+         socket
+         |> put_flash(:info, "#{socket.assigns.event.name} was deleted.")
+         |> push_navigate(to: ~p"/admin")}
+
+      error ->
+        {:noreply, put_flash(socket, :error, message(error))}
+    end
+  end
+
   def handle_event("save-player", params, socket) do
     with {:ok, player} <-
            Scoring.create_player(Map.take(params, ~w(name emoji color)), opts(socket)),
@@ -75,8 +98,10 @@ defmodule LeaderboardWeb.AdminEventLive do
   def handle_info(%Phoenix.Socket.Broadcast{}, socket), do: {:noreply, refresh_soon(socket)}
 
   def handle_info(:refresh, socket) do
-    event = Scoring.get_event!(socket.assigns.event.id, opts(socket))
-    {:noreply, socket |> assign(refreshing?: false) |> load(event)}
+    case Scoring.get_event(socket.assigns.event.id, opts(socket)) do
+      {:ok, event} -> {:noreply, socket |> assign(refreshing?: false) |> load(event)}
+      {:error, _} -> {:noreply, push_navigate(socket, to: ~p"/admin")}
+    end
   end
 
   defp opts(socket), do: [actor: socket.assigns.actor]
@@ -91,6 +116,7 @@ defmodule LeaderboardWeb.AdminEventLive do
       page_title: event.name,
       event_params: event_params(event),
       standings: Scoring.standings(event.id),
+      in_history: event.id |> Scoring.history!() |> MapSet.new(& &1.participant_id),
       available: Enum.reject(players, &(&1.id in here)),
       player_count: length(players)
     )
@@ -134,6 +160,16 @@ defmodule LeaderboardWeb.AdminEventLive do
             >
               <.token emoji={s.emoji} color={s.color} size="size-9 text-lg" /> {s.name}
               <span class="score text-xl">{s.score}</span>
+              <button
+                :if={@event.status == :open and s.participant_id not in @in_history}
+                id={"remove-#{s.participant_id}"}
+                phx-click="remove"
+                phx-value-participant={s.participant_id}
+                class="-mr-2 grid size-9 cursor-pointer place-items-center"
+                aria-label={"Remove #{s.name} from this night"}
+              >
+                <.icon name="hero-x-mark" class="size-5" />
+              </button>
             </li>
           </ul>
           <p :if={@standings == []} class="mt-3 text-soft">Nobody yet. Add players to get going.</p>
@@ -174,11 +210,23 @@ defmodule LeaderboardWeb.AdminEventLive do
             submit="save-event"
             label="Save settings"
           />
+          <.button
+            id="delete-night"
+            phx-click="delete-night"
+            variant="danger"
+            class="mt-4 w-full"
+            data-confirm={"Delete #{@event.name}, with all its games and points? This can't be undone."}
+          >
+            Delete this night
+          </.button>
         </section>
       </div>
     </Layouts.app>
     """
   end
+
+  # Black on white whatever the theme, or phones can't read it.
+  defp qr(url), do: url |> EQRCode.encode() |> EQRCode.svg(width: 200) |> Phoenix.HTML.raw()
 
   attr :id, :string, required: true
   attr :title, :string, required: true
@@ -197,7 +245,11 @@ defmodule LeaderboardWeb.AdminEventLive do
         <span id={"#{@id}-copy-wrap"} phx-update="ignore">
           <button id={"#{@id}-copy"} class="btn" phx-hook="Copy" data-copy-from={"##{@id}"}>Copy link</button>
         </span>
+        <.button id={"#{@id}-qr-button"} phx-click={JS.toggle(to: "##{@id}-qr")}>QR code</.button>
         {render_slot(@extra)}
+      </div>
+      <div id={"#{@id}-qr"} class="mt-4 w-fit rounded-xl bg-white p-3" style="display: none">
+        {qr(@url)}
       </div>
     </div>
     """

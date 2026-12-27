@@ -1,0 +1,27 @@
+defmodule Leaderboard.Scoring.Changes.RequireFreeName do
+  @moduledoc "Refuses a name another player has, ignoring case, so two rows are never confused."
+  use Ash.Resource.Change
+
+  alias Leaderboard.Scoring.Player
+
+  @impl true
+  def change(changeset, _opts, _context) do
+    Ash.Changeset.before_action(changeset, fn changeset ->
+      name = Ash.Changeset.get_attribute(changeset, :name)
+
+      if Ash.Changeset.changing_attribute?(changeset, :name) and taken?(name, changeset.data.id),
+        do:
+          Ash.Changeset.add_error(changeset,
+            message: "there is already a player called #{name}; try adding an initial"
+          ),
+        else: changeset
+    end)
+  end
+
+  # Compared here because SQLite only ignores case for unaccented letters.
+  defp taken?(name, id) do
+    Player
+    |> Ash.read!(authorize?: false)
+    |> Enum.any?(&(&1.id != id and String.downcase(&1.name) == String.downcase(name)))
+  end
+end

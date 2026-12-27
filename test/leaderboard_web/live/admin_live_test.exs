@@ -102,6 +102,50 @@ defmodule LeaderboardWeb.AdminLiveTest do
     assert render(tv) =~ "Anabel"
   end
 
+  test "removes someone added by mistake, but not someone with history", %{conn: conn} do
+    {event, [ana, ben]} = night(["Ana", "Ben"])
+    entry = score(event, game(event), ana, 1)
+    Scoring.undo!(entry.id, actor: keeper(event))
+    {:ok, view, _} = conn |> sign_in() |> live(~p"/admin/events/#{event.id}")
+
+    refute has_element?(view, "#remove-#{ana.id}")
+    assert render_click(view, "remove", %{"participant" => ana.id}) =~ "already have points"
+    view |> element("#remove-#{ben.id}") |> render_click()
+    assert board(event) == [{"Ana", 0, 1}]
+  end
+
+  test "deleting a night removes only that night and closes its screens", %{conn: conn} do
+    {event, [ana | _]} = night(["Ana", "Ben"])
+    score(event, game(event), ana, 3)
+    {other, [zed]} = night(["Zed"])
+    score(other, game(other), zed, 4)
+    {:ok, tv, _} = live(conn, ~p"/events/#{event.public_id}")
+    {:ok, phone, _} = live(conn, ~p"/score/#{event.scorekeeper_token}")
+    {:ok, view, _} = conn |> sign_in() |> live(~p"/admin/events/#{event.id}")
+
+    view |> element("#delete-night") |> render_click()
+    assert_redirect(view, ~p"/admin")
+    assert_redirect(tv, ~p"/", 1000)
+    assert_redirect(phone, ~p"/", 1000)
+    assert [%{name: "Game Night", id: id}] = Scoring.list_events!(actor: admin())
+    assert id == other.id
+    assert board(other) == [{"Zed", 4, 1}]
+    assert length(Scoring.list_players!(actor: admin())) == 3
+  end
+
+  test "a scorekeeper can't remove people or delete the night" do
+    {event, [ana | _]} = night(["Ana"])
+    assert {:error, _} = Scoring.remove_participant(ana.id, actor: keeper(event))
+    assert {:error, _} = Scoring.delete_event(event, actor: keeper(event))
+  end
+
+  test "two players can't share a name" do
+    ana = Scoring.create_player!(%{name: "Zoë"}, actor: admin())
+    assert {:error, error} = Scoring.create_player(%{name: "ZOË "}, actor: admin())
+    assert Exception.message(error) =~ "already a player called"
+    assert Scoring.update_player!(ana, %{name: "zoë"}, actor: admin()).name == "zoë"
+  end
+
   test "health checks answer without a session", %{conn: conn} do
     assert conn |> get(~p"/healthz") |> response(200) == "ok"
     assert conn |> get(~p"/readyz") |> response(200) == "ok"
