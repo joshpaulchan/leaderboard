@@ -1,13 +1,13 @@
 defmodule Leaderboard.Scoring.Changes.RequireOpenEvent do
-  @moduledoc "Locks the event and refuses the change if the night is finished."
+  @moduledoc "Refuses the change if the night is finished."
   use Ash.Resource.Change
 
-  alias Leaderboard.Scoring.EventLock
+  alias Leaderboard.Scoring.CurrentEvent
 
   @impl true
   def change(changeset, _opts, _context) do
     Ash.Changeset.before_action(changeset, fn changeset ->
-      case changeset |> EventLock.event_id() |> EventLock.lock() do
+      case changeset |> CurrentEvent.event_id() |> CurrentEvent.fetch() do
         nil ->
           Ash.Changeset.add_error(changeset, message: "event not found")
 

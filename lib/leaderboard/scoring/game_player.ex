@@ -5,19 +5,19 @@ defmodule Leaderboard.Scoring.GamePlayer do
   """
   use Ash.Resource,
     domain: Leaderboard.Scoring,
-    data_layer: AshPostgres.DataLayer,
+    data_layer: AshSqlite.DataLayer,
     authorizers: [Ash.Policy.Authorizer]
 
   alias Leaderboard.Scoring.{Event, Game, Participant}
 
-  postgres do
+  sqlite do
     table "game_players"
     repo Leaderboard.Repo
 
     references do
       reference :event, on_delete: :delete
-      reference :game, on_delete: :delete, match_with: [event_id: :event_id]
-      reference :participant, on_delete: :delete, match_with: [event_id: :event_id]
+      reference :game, on_delete: :delete
+      reference :participant, on_delete: :delete
     end
   end
 

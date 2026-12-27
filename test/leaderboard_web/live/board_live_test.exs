@@ -1,5 +1,5 @@
 defmodule LeaderboardWeb.BoardLiveTest do
-  use LeaderboardWeb.ConnCase, async: true
+  use LeaderboardWeb.ConnCase, async: false
 
   import Phoenix.LiveViewTest
   import Leaderboard.Fixtures

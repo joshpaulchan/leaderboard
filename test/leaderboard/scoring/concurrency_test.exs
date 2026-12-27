@@ -11,7 +11,8 @@ defmodule Leaderboard.Scoring.ConcurrencyTest do
     Sandbox.mode(Repo, :auto)
 
     on_exit(fn ->
-      Repo.query!("truncate events, players cascade")
+      Repo.query!("delete from events")
+      Repo.query!("delete from players")
       Sandbox.mode(Repo, :manual)
     end)
   end
