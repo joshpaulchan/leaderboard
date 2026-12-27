@@ -13,7 +13,10 @@ defmodule Leaderboard.Fixtures do
 
     people =
       for name <- names do
-        player = Scoring.create_player!(%{name: name}, actor: admin())
+        player =
+          Enum.find(Scoring.list_players!(actor: admin()), &(&1.name == name)) ||
+            Scoring.create_player!(%{name: name}, actor: admin())
+
         Scoring.add_participant!(event.id, player.id, actor: admin())
       end
 

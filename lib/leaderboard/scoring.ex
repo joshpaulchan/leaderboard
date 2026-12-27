@@ -18,6 +18,7 @@ defmodule Leaderboard.Scoring do
       define :reset_scorekeeper_token
       define :finish_event, action: :finish
       define :reopen_event, action: :reopen
+      define :delete_event, action: :destroy
     end
 
     resource Player do
@@ -28,6 +29,7 @@ defmodule Leaderboard.Scoring do
 
     resource Participant do
       define :add_participant, action: :create, args: [:event_id, :player_id]
+      define :remove_participant, action: :destroy, get_by: [:id]
     end
 
     resource Game do

@@ -27,6 +27,14 @@ defmodule Leaderboard.Scoring.Participant do
       accept [:event_id, :player_id]
       change Changes.RequireOpenEvent
     end
+
+    # For someone added by mistake. Anyone with history stays, or that history would vanish.
+    destroy :destroy do
+      primary? true
+      require_atomic? false
+      change Changes.RequireOpenEvent
+      change Changes.RequireNoEntries
+    end
   end
 
   policies do
@@ -39,6 +47,7 @@ defmodule Leaderboard.Scoring.Participant do
     module LeaderboardWeb.Endpoint
     prefix "event"
     publish_all :create, [:event_id]
+    publish_all :destroy, [:event_id]
   end
 
   attributes do

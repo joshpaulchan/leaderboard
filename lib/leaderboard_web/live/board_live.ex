@@ -24,8 +24,18 @@ defmodule LeaderboardWeb.BoardLive do
   def handle_info(%Phoenix.Socket.Broadcast{}, socket), do: {:noreply, refresh_soon(socket)}
 
   def handle_info(:refresh, socket) do
+    case Scoring.get_event_by_public_id(socket.assigns.event.public_id) do
+      {:ok, event} ->
+        refresh(socket, event)
+
+      {:error, _} ->
+        {:noreply,
+         socket |> put_flash(:info, "This game night was deleted.") |> redirect(to: ~p"/")}
+    end
+  end
+
+  defp refresh(socket, event) do
     %{standings: before, event: %{status: was}} = socket.assigns
-    event = Scoring.get_event_by_public_id!(socket.assigns.event.public_id)
     socket = socket |> assign(refreshing?: false) |> load(event)
 
     if was == :open and event.status == :finished do
