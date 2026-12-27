@@ -74,10 +74,11 @@ ENV LC_ALL=en_US.UTF-8
 
 WORKDIR /app
 
-# The release writes only to /tmp, so the rest of the filesystem can be read-only.
+# The app writes only to /data and /tmp, so the rest of the filesystem can be read-only.
 # Distribution is off: there is one copy of the app and nothing connects to its shell.
 ENV MIX_ENV="prod" \
   PORT="8080" \
+  DATABASE_PATH="/data/leaderboard.db" \
   RELEASE_TMP="/tmp" \
   RELEASE_DISTRIBUTION="none" \
   ERL_CRASH_DUMP="/tmp/erl_crash.dump"
@@ -85,6 +86,7 @@ ENV MIX_ENV="prod" \
 COPY --from=builder /app/_build/prod/rel/leaderboard ./
 
 # Numeric, so Kubernetes can check that it isn't root.
+RUN mkdir /data && chown 65532:65532 /data
 USER 65532:65532
 EXPOSE 8080
 
