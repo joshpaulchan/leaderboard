@@ -56,6 +56,7 @@ config :spark,
 
 config :leaderboard,
   ecto_repos: [Leaderboard.Repo],
+  ash_domains: [Leaderboard.Scoring],
   generators: [timestamp_type: :utc_datetime, binary_id: true]
 
 # Configure the endpoint
@@ -103,6 +104,9 @@ config :logger, :default_formatter,
 
 # Use Jason for JSON parsing in Phoenix
 config :phoenix, :json_library, Jason
+
+# Kept out of the logs.
+config :phoenix, :filter_parameters, ["passphrase", "token", "secret"]
 
 # Import environment specific config. This must remain at the bottom
 # of this file so it overrides the configuration defined above.
