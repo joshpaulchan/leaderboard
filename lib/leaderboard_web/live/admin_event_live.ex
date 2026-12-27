@@ -128,7 +128,7 @@ defmodule LeaderboardWeb.AdminEventLive do
     <Layouts.app flash={@flash} look={@event.theme} signed_in wide>
       <h1 class="display text-4xl">{@event.name}</h1>
 
-      <section class="mt-6 grid gap-4 md:grid-cols-2">
+      <section class="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2">
         <.share id="board-link" title="Big screen" url={@base <> ~p"/events/#{@event.public_id}"}>
           Open this on the TV. Anyone with the link can watch.
         </.share>
@@ -150,7 +150,7 @@ defmodule LeaderboardWeb.AdminEventLive do
         </.share>
       </section>
 
-      <div class="mt-8 grid gap-8 lg:grid-cols-2">
+      <div class="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-2">
         <section>
           <h2 class="display text-2xl">Playing tonight</h2>
           <ul id="participants" class="mt-3 flex flex-wrap gap-2">

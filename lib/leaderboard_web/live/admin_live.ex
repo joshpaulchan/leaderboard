@@ -81,7 +81,7 @@ defmodule LeaderboardWeb.AdminLive do
   def render(assigns) do
     ~H"""
     <Layouts.app flash={@flash} signed_in wide>
-      <div class="grid gap-8 lg:grid-cols-2">
+      <div class="grid grid-cols-1 gap-8 lg:grid-cols-2">
         <section>
           <h1 class="display text-4xl">Your nights</h1>
           <ul id="events" class="mt-4 space-y-3">
