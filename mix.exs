@@ -42,7 +42,7 @@ defmodule Leaderboard.MixProject do
   defp deps do
     [
       {:sourceror, "~> 1.8", only: [:dev, :test]},
-      {:ash_sqlite, "~> 0.3.1"},
+      {:ash_postgres, "~> 2.0"},
       {:simple_sat, "~> 0.1"},
       {:ash_phoenix, "~> 2.0"},
       {:ash, "~> 3.0"},
@@ -50,6 +50,7 @@ defmodule Leaderboard.MixProject do
       {:phoenix, "~> 1.8.19"},
       {:phoenix_ecto, "~> 4.5"},
       {:ecto_sql, "~> 3.13"},
+      {:postgrex, ">= 0.0.0"},
       {:phoenix_html, "~> 4.1"},
       {:phoenix_live_reload, "~> 1.2", only: :dev},
       {:phoenix_live_view, "~> 1.2.0"},

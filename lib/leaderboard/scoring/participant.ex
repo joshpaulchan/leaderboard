@@ -2,13 +2,13 @@ defmodule Leaderboard.Scoring.Participant do
   @moduledoc "A player's place in one event. Their score is the sum of their entries."
   use Ash.Resource,
     domain: Leaderboard.Scoring,
-    data_layer: AshSqlite.DataLayer,
+    data_layer: AshPostgres.DataLayer,
     authorizers: [Ash.Policy.Authorizer],
     notifiers: [Ash.Notifier.PubSub]
 
   alias Leaderboard.Scoring.{Changes, Checks, Event, Player, PointEntry}
 
-  sqlite do
+  postgres do
     table "participants"
     repo Leaderboard.Repo
 

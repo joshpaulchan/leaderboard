@@ -36,11 +36,7 @@ defmodule Leaderboard.Scoring.Changes.SetPlayers do
   defp save(game, wanted) do
     GamePlayer
     |> Ash.Query.filter(game_id == ^game.id and participant_id not in ^wanted)
-    |> Ash.bulk_destroy!(:destroy, %{},
-      authorize?: false,
-      strategy: :stream,
-      allow_stream_with: :full_read
-    )
+    |> Ash.bulk_destroy!(:destroy, %{}, authorize?: false)
 
     for id <- wanted, do: GamePlayer.mark_played!(game.id, id, game.event_id)
   end

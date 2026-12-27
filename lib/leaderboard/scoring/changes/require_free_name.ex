@@ -2,7 +2,11 @@ defmodule Leaderboard.Scoring.Changes.RequireFreeName do
   @moduledoc "Refuses a name another player has, ignoring case, so two rows are never confused."
   use Ash.Resource.Change
 
+  alias Leaderboard.Repo
   alias Leaderboard.Scoring.Player
+
+  # Any fixed number that nothing else locks.
+  @names_lock 7_201_946
 
   @impl true
   def change(changeset, _opts, _context) do
@@ -18,8 +22,11 @@ defmodule Leaderboard.Scoring.Changes.RequireFreeName do
     end)
   end
 
-  # Compared here because SQLite only ignores case for unaccented letters.
+  # Names are saved one at a time, so two people adding the same one can't both succeed.
+  # Compared here because how Postgres ignores case depends on the database's locale.
   defp taken?(name, id) do
+    Repo.query!("select pg_advisory_xact_lock($1)", [@names_lock])
+
     Player
     |> Ash.read!(authorize?: false)
     |> Enum.any?(&(&1.id != id and String.downcase(&1.name) == String.downcase(name)))

@@ -2,13 +2,13 @@ defmodule Leaderboard.Scoring.Game do
   @moduledoc "One board game played during an event. Every point change belongs to a game."
   use Ash.Resource,
     domain: Leaderboard.Scoring,
-    data_layer: AshSqlite.DataLayer,
+    data_layer: AshPostgres.DataLayer,
     authorizers: [Ash.Policy.Authorizer],
     notifiers: [Ash.Notifier.PubSub]
 
   alias Leaderboard.Scoring.{Changes, Checks, Event, GamePlayer, PointEntry}
 
-  sqlite do
+  postgres do
     table "games"
     repo Leaderboard.Repo
 

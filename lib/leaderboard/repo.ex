@@ -1,10 +1,22 @@
 defmodule Leaderboard.Repo do
-  use AshSqlite.Repo, otp_app: :leaderboard
-
-  # A change with several steps happens completely or not at all, and one at a time.
-  @impl true
-  def write_transactions?, do: true
+  use AshPostgres.Repo,
+    otp_app: :leaderboard
 
   @impl true
-  def min_sqlite_version, do: %Version{major: 3, minor: 45, patch: 0}
+  def installed_extensions do
+    # Add extensions here, and the migration generator will install them.
+    ["ash-functions"]
+  end
+
+  # Don't open unnecessary transactions
+  # will default to `false` in 4.0
+  @impl true
+  def prefer_transaction? do
+    false
+  end
+
+  @impl true
+  def min_pg_version do
+    %Version{major: 18, minor: 0, patch: 0}
+  end
 end

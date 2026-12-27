@@ -3,6 +3,8 @@
 [tools]
 erlang = "29.2.1"
 elixir = "1.20.5-otp-29"
+# Prebuilt Postgres, so development works without Docker. Same major version as compose.yaml.
+"github:theseus-rs/postgresql-binaries" = "18.7.0"
 
 [env]
 # Elixir expects UTF-8 file names even where the shell's locale is unset.
@@ -10,22 +12,35 @@ ELIXIR_ERL_OPTIONS = "+fnu"
 
 [tasks.setup]
 description = "Install dependencies, create the database and build assets"
+depends = ["db"]
 run = "mix setup"
+
+[tasks.db]
+description = "Start Postgres on 127.0.0.1:5432, unless something already listens there"
+run = "dev/db.sh start"
+
+[tasks.db-stop]
+description = "Stop the local Postgres started by `mise run db`"
+run = "dev/db.sh stop"
 
 [tasks.db-reset]
 description = "Drop, recreate and reseed the development database"
+depends = ["db"]
 run = "mix ecto.reset"
 
 [tasks.dev]
 description = "Run the app at http://localhost:4000, reachable from other devices on your network"
+depends = ["db"]
 run = "mix phx.server"
 
 [tasks.test]
 description = "Run all tests"
+depends = ["db"]
 run = "mix test"
 
 [tasks.lint]
 description = "Check formatting, compile warnings, unused dependencies and pending migrations"
+depends = ["db"]
 run = [
   "mix format --check-formatted",
   "mix compile --warnings-as-errors",
@@ -39,8 +54,8 @@ description = "Build the container image (needs Docker)"
 run = "docker build --tag leaderboard:dev ."
 
 [tasks.stack]
-description = "Run the built image at http://localhost:8080 (needs Docker)"
-run = "docker compose up --build"
+description = "Run the built image and Postgres at http://localhost:8080 (needs Docker)"
+run = "docker compose --profile app up --build"
 
 [tasks.stack-check]
 description = "Start the stack, check it the way it will be deployed, then remove it (needs Docker)"

@@ -6,9 +6,13 @@ config :ash,
 
 # Configure your database
 config :leaderboard, Leaderboard.Repo,
-  database: Path.expand("../.dev/leaderboard.db", __DIR__),
+  username: "postgres",
+  password: "postgres",
+  hostname: "localhost",
+  database: "leaderboard_dev",
   stacktrace: true,
-  show_sensitive_data_on_connection_error: true
+  show_sensitive_data_on_connection_error: true,
+  pool_size: 10
 
 # For development, we disable any cache and enable
 # debugging and code reloading.

@@ -2,12 +2,12 @@ defmodule Leaderboard.Scoring.Player do
   @moduledoc "A person who can take part in many events."
   use Ash.Resource,
     domain: Leaderboard.Scoring,
-    data_layer: AshSqlite.DataLayer,
+    data_layer: AshPostgres.DataLayer,
     authorizers: [Ash.Policy.Authorizer]
 
   alias Leaderboard.Scoring.{Changes, Checks}
 
-  sqlite do
+  postgres do
     table "players"
     repo Leaderboard.Repo
   end

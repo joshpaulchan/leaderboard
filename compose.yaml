@@ -1,20 +1,38 @@
-# Runs the app's image set up as it would be when deployed: `mise run stack`.
+# `docker compose up -d db` gives you Postgres for development.
+# `mise run stack` also runs the app's image, set up as it would be when deployed.
 services:
-  app:
-    build: .
+  db:
+    image: postgres:18
     environment:
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready --username postgres --host 127.0.0.1"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  app:
+    profiles: [app]
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: ecto://postgres:postgres@db/postgres
       PHX_HOST: localhost
       # For trying the image on your own machine only.
       SECRET_KEY_BASE: ${SECRET_KEY_BASE:-local-use-only-local-use-only-local-use-only-local-use-only-1234}
       ADMIN_PASSPHRASE: ${ADMIN_PASSPHRASE:-local game night}
     ports:
       - "127.0.0.1:8080:8080"
-    volumes:
-      - data:/data
     read_only: true
     tmpfs: [/tmp]
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
 
 volumes:
-  data:
+  postgres:

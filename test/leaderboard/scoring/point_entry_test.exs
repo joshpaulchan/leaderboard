@@ -1,5 +1,5 @@
 defmodule Leaderboard.Scoring.PointEntryTest do
-  use Leaderboard.DataCase, async: false
+  use Leaderboard.DataCase, async: true
 
   import Leaderboard.Fixtures
 
@@ -29,9 +29,9 @@ defmodule Leaderboard.Scoring.PointEntryTest do
     test "the database itself refuses an entry without a game", c do
       entry = score(c.event, c.game, c.ana, 1)
 
-      assert_raise Exqlite.Error, ~r/NOT NULL constraint failed/, fn ->
-        Repo.query!("update point_entries set game_id = null where id = ?", [
-          entry.id
+      assert_raise Postgrex.Error, ~r/not_null_violation/, fn ->
+        Repo.query!("update point_entries set game_id = null where id = $1", [
+          Ecto.UUID.dump!(entry.id)
         ])
       end
     end
@@ -40,10 +40,10 @@ defmodule Leaderboard.Scoring.PointEntryTest do
       entry = score(c.event, c.game, c.ana, 1)
       {_other, [stranger | _]} = night()
 
-      assert_raise Exqlite.Error, ~r/FOREIGN KEY constraint failed/, fn ->
-        Repo.query!("update point_entries set participant_id = ? where id = ?", [
-          stranger.id,
-          entry.id
+      assert_raise Postgrex.Error, ~r/foreign_key_violation/, fn ->
+        Repo.query!("update point_entries set participant_id = $2 where id = $1", [
+          Ecto.UUID.dump!(entry.id),
+          Ecto.UUID.dump!(stranger.id)
         ])
       end
     end
@@ -51,8 +51,10 @@ defmodule Leaderboard.Scoring.PointEntryTest do
     test "the database itself refuses zero points", c do
       entry = score(c.event, c.game, c.ana, 1)
 
-      assert_raise Exqlite.Error, ~r/CHECK constraint failed: points_not_zero/, fn ->
-        Repo.query!("update point_entries set points = 0 where id = ?", [entry.id])
+      assert_raise Postgrex.Error, ~r/check_violation/, fn ->
+        Repo.query!("update point_entries set points = 0 where id = $1", [
+          Ecto.UUID.dump!(entry.id)
+        ])
       end
     end
 

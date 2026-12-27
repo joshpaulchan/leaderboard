@@ -2,7 +2,7 @@ defmodule Leaderboard.Scoring.Event do
   @moduledoc "One night of games, with its own people, points and links."
   use Ash.Resource,
     domain: Leaderboard.Scoring,
-    data_layer: AshSqlite.DataLayer,
+    data_layer: AshPostgres.DataLayer,
     authorizers: [Ash.Policy.Authorizer],
     notifiers: [Ash.Notifier.PubSub]
 
@@ -11,9 +11,11 @@ defmodule Leaderboard.Scoring.Event do
   @themes [:neon, :tabletop, :sunset]
   def themes, do: @themes
 
-  sqlite do
+  postgres do
     table "events"
     repo Leaderboard.Repo
+    # The default is filled in by the resource, not the database.
+    migration_defaults quick_points: "nil"
   end
 
   actions do

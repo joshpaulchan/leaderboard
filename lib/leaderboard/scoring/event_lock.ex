@@ -1,13 +1,10 @@
-defmodule Leaderboard.Scoring.CurrentEvent do
+defmodule Leaderboard.Scoring.EventLock do
   @moduledoc """
-  Finds the event a change belongs to, as it stands once this change has its turn.
+  Finds the event a change belongs to, and locks it.
 
-  SQLite lets one writer in at a time, and every scoring action takes that turn when its
-  transaction begins (`c:AshSqlite.Repo.write_transactions?/0`). Reading the event inside the
-  transaction is therefore enough to make "undo once", "count a request once" and "nothing
-  changes after the finish" hold even when two arrive together.
-
-  On a database with several writers, such as Postgres, this read must also lock the row.
+  Every score-changing action locks its event row first. Changes within one event therefore
+  run one at a time, which makes "undo once", "count a request once" and "nothing changes
+  after the finish" hold even when two arrive together.
   """
   require Ash.Query
 
@@ -30,12 +27,13 @@ defmodule Leaderboard.Scoring.CurrentEvent do
   def event_id(%Ash.ActionInput{resource: PointEntry} = input),
     do: input |> Ash.ActionInput.get_argument(:entry_id) |> event_of(PointEntry)
 
-  @doc "The event as it now stands. Call this inside the action's transaction."
-  def fetch(nil), do: nil
+  @doc "Locks the event until the transaction ends and returns it as it now stands."
+  def lock(nil), do: nil
 
-  def fetch(event_id) do
+  def lock(event_id) do
     Event
     |> Ash.Query.filter(id == ^event_id)
+    |> Ash.Query.lock(:for_update)
     |> Ash.read_one!(authorize?: false)
   end
 
