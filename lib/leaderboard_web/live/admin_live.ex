@@ -10,8 +10,24 @@ defmodule LeaderboardWeb.AdminLive do
   def mount(_params, _session, socket) do
     {:ok,
      socket
-     |> assign(page_title: "Your nights", event_error: nil, player_error: nil, editing: nil)
+     |> assign(
+       page_title: "Your nights",
+       today: today(socket),
+       event_error: nil,
+       player_error: nil,
+       editing: nil
+     )
      |> load()}
+  end
+
+  # The browser says what day it is there. The first, static render doesn't know yet.
+  defp today(socket) do
+    with %{"today" => today} when is_binary(today) <- get_connect_params(socket),
+         {:ok, date} <- Date.from_iso8601(today) do
+      date
+    else
+      _ -> Date.utc_today()
+    end
   end
 
   @impl true
@@ -57,7 +73,7 @@ defmodule LeaderboardWeb.AdminLive do
     assign(socket,
       events: Scoring.list_events!(actor),
       players: Scoring.list_players!(actor),
-      event_params: %{"date" => Date.to_iso8601(Date.utc_today())}
+      event_params: %{"date" => Date.to_iso8601(socket.assigns.today)}
     )
   end
 

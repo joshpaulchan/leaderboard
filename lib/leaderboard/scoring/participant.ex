@@ -6,7 +6,7 @@ defmodule Leaderboard.Scoring.Participant do
     authorizers: [Ash.Policy.Authorizer],
     notifiers: [Ash.Notifier.PubSub]
 
-  alias Leaderboard.Scoring.{Checks, Event, Player, PointEntry}
+  alias Leaderboard.Scoring.{Changes, Checks, Event, Player, PointEntry}
 
   sqlite do
     table "participants"
@@ -25,6 +25,7 @@ defmodule Leaderboard.Scoring.Participant do
 
     create :create do
       accept [:event_id, :player_id]
+      change Changes.RequireOpenEvent
     end
   end
 

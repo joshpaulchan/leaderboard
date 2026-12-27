@@ -1,7 +1,7 @@
 defmodule Leaderboard.Scoring.Changes.SetPlayers do
   @moduledoc """
   Saves who plays a game: the given participants, or everyone when none are given.
-  Anyone who already has points in the game stays in it.
+  Anyone who already has points in the game, not counting undone ones, stays in it.
   """
   use Ash.Resource.Change
 
@@ -54,7 +54,7 @@ defmodule Leaderboard.Scoring.Changes.SetPlayers do
 
   defp scored(game) do
     PointEntry
-    |> Ash.Query.filter(game_id == ^game.id)
+    |> Ash.Query.filter(game_id == ^game.id and kind == :score and not undone?)
     |> Ash.read!(authorize?: false)
     |> Enum.map(& &1.participant_id)
   end

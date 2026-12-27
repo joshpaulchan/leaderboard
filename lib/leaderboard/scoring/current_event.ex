@@ -11,13 +11,14 @@ defmodule Leaderboard.Scoring.CurrentEvent do
   """
   require Ash.Query
 
-  alias Leaderboard.Scoring.{Event, Game, PointEntry}
+  alias Leaderboard.Scoring.{Event, Game, Participant, PointEntry}
 
   @doc "The id of the event a changeset or action input belongs to, or nil."
   def event_id(%Ash.Changeset{resource: Event, data: event}), do: event.id
 
-  def event_id(%Ash.Changeset{resource: Game} = changeset),
-    do: Ash.Changeset.get_attribute(changeset, :event_id)
+  def event_id(%Ash.Changeset{resource: resource} = changeset)
+      when resource in [Game, Participant],
+      do: Ash.Changeset.get_attribute(changeset, :event_id)
 
   def event_id(%Ash.Changeset{resource: PointEntry} = changeset) do
     case Ash.Changeset.get_argument(changeset, :entry_id) do

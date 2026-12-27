@@ -21,7 +21,13 @@ defmodule Leaderboard.Scoring.Changes.RecordEntry do
 
     cond do
       existing = already_recorded(changeset, event_id) ->
-        Ash.Changeset.set_result(changeset, {:ok, existing})
+        if same?(existing, changeset),
+          do: Ash.Changeset.set_result(changeset, {:ok, existing}),
+          else:
+            Ash.Changeset.add_error(changeset,
+              field: :request_id,
+              message: "was already used for a different change"
+            )
 
       not participant?(event_id, participant_id) ->
         Ash.Changeset.add_error(changeset,
@@ -46,6 +52,12 @@ defmodule Leaderboard.Scoring.Changes.RecordEntry do
     PointEntry
     |> Ash.Query.filter(request_id == ^request_id and event_id == ^event_id)
     |> Ash.read_one!(authorize?: false)
+  end
+
+  defp same?(entry, changeset) do
+    Enum.all?([:game_id, :participant_id, :points], fn field ->
+      Map.fetch!(entry, field) == Ash.Changeset.get_attribute(changeset, field)
+    end)
   end
 
   defp participant?(event_id, participant_id) do

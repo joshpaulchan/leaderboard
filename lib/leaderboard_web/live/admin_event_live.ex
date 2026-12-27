@@ -138,7 +138,11 @@ defmodule LeaderboardWeb.AdminEventLive do
           </ul>
           <p :if={@standings == []} class="mt-3 text-soft">Nobody yet. Add players to get going.</p>
 
-          <div :if={@available != []} class="mt-6">
+          <p :if={@event.status == :finished} class="mt-6 text-soft">
+            This night is finished. Reopen it from the scoring page to add players.
+          </p>
+
+          <div :if={@available != [] and @event.status == :open} class="mt-6">
             <h3 class="mb-2 font-bold">Add someone you know</h3>
             <ul id="available" class="flex flex-wrap gap-2">
               <li :for={p <- @available}>
@@ -155,7 +159,7 @@ defmodule LeaderboardWeb.AdminEventLive do
             </ul>
           </div>
 
-          <div class="panel mt-6">
+          <div :if={@event.status == :open} class="panel mt-6">
             <h3 class="display text-2xl">Add someone new</h3>
             <.player_form count={@player_count} error={@player_error} />
           </div>
@@ -191,7 +195,7 @@ defmodule LeaderboardWeb.AdminEventLive do
       <div class="mt-4 flex flex-wrap gap-3">
         <.button href={@url} target="_blank" variant="primary">Open</.button>
         <span id={"#{@id}-copy-wrap"} phx-update="ignore">
-          <button id={"#{@id}-copy"} class="btn" phx-hook="Copy" data-copy={@url}>Copy link</button>
+          <button id={"#{@id}-copy"} class="btn" phx-hook="Copy" data-copy-from={"##{@id}"}>Copy link</button>
         </span>
         {render_slot(@extra)}
       </div>

@@ -16,7 +16,9 @@ defmodule LeaderboardWeb.ScoreLive do
         {:ok,
          socket
          |> assign(
-           token: token,
+           # Functions, because crash reports print this state and the token is a secret.
+           find_event: fn -> Scoring.get_event_by_token(token) end,
+           path: fn game_id -> ~p"/score/#{token}?#{[game: game_id]}" end,
            actor: Actor.scorekeeper(event),
            refreshing?: false,
            sheet: nil,
@@ -31,6 +33,14 @@ defmodule LeaderboardWeb.ScoreLive do
     end
   end
 
+  # The game is kept in the address, so a phone that reconnects is still on it.
+  @impl true
+  def handle_params(params, _uri, socket) do
+    if Enum.any?(socket.assigns.games, &(&1.id == params["game"])),
+      do: {:noreply, assign(socket, :game_id, params["game"])},
+      else: {:noreply, socket}
+  end
+
   # ---- Scoring
 
   @impl true
@@ -41,10 +51,16 @@ defmodule LeaderboardWeb.ScoreLive do
       ) do
     socket =
       socket.assigns.game_id
-      |> Scoring.record_points(id, points, %{request_id: request}, opts(socket))
+      |> Scoring.record_points(
+        id,
+        points,
+        %{request_id: tap_id(request, id, points)},
+        opts(socket)
+      )
       |> done(socket)
 
-    # A new id per answered tap: a double tap repeats the old one and counts once.
+    # Until a tap is answered, tapping the same button again repeats it and counts once.
+    # Other buttons have their own ids, so quick taps on several players all count.
     {:noreply, assign(socket, :request_id, Ecto.UUID.generate())}
   end
 
@@ -80,7 +96,7 @@ defmodule LeaderboardWeb.ScoreLive do
 
   def handle_event("pick-game", %{"game" => id}, socket) do
     if Enum.any?(socket.assigns.games, &(&1.id == id)),
-      do: {:noreply, socket |> assign(:game_id, id) |> close()},
+      do: {:noreply, socket |> close() |> show_game(id)},
       else: {:noreply, socket}
   end
 
@@ -109,23 +125,14 @@ defmodule LeaderboardWeb.ScoreLive do
       end
 
     case result do
-      {:ok, game} -> {:noreply, socket |> assign(:game_id, game.id) |> close()}
+      {:ok, game} -> {:noreply, socket |> close() |> show_game(game.id)}
       error -> {:noreply, sheet_error(socket, error)}
     end
   end
 
-  def handle_event("toggle-game", _params, socket) do
-    case current_game(socket.assigns) do
-      %{status: :open} = game ->
-        {:noreply, game |> Scoring.finish_game(opts(socket)) |> done(socket)}
-
-      %{} = game ->
-        {:noreply, game |> Scoring.resume_game(opts(socket)) |> done(socket)}
-
-      nil ->
-        {:noreply, socket}
-    end
-  end
+  # The button says what it wants, so tapping it twice doesn't undo it.
+  def handle_event("end-game", %{"game" => id}, socket), do: change_game(id, :open, socket)
+  def handle_event("resume-game", %{"game" => id}, socket), do: change_game(id, :finished, socket)
 
   # ---- The night
 
@@ -149,6 +156,9 @@ defmodule LeaderboardWeb.ScoreLive do
 
   def handle_event("close", _params, socket), do: {:noreply, assign(socket, :sheet, nil)}
 
+  # Nothing on the page sends anything else.
+  def handle_event(_event, _params, socket), do: {:noreply, socket}
+
   @impl true
   def handle_info(%Phoenix.Socket.Broadcast{}, socket), do: {:noreply, refresh_soon(socket)}
 
@@ -171,7 +181,7 @@ defmodule LeaderboardWeb.ScoreLive do
 
   # Looking the event up by its token again also notices a replaced link.
   defp reload(socket) do
-    case Scoring.get_event_by_token(socket.assigns.token) do
+    case socket.assigns.find_event.() do
       {:ok, event} -> load(socket, event)
       {:error, _} -> leave(socket)
     end
@@ -186,6 +196,17 @@ defmodule LeaderboardWeb.ScoreLive do
   defp pick_latest_game(socket) do
     open = Enum.find(socket.assigns.games, &(&1.status == :open))
     assign(socket, :game_id, open && open.id)
+  end
+
+  defp show_game(socket, id) do
+    socket |> assign(:game_id, id) |> push_patch(to: socket.assigns.path.(id), replace: true)
+  end
+
+  defp tap_id(request, participant_id, points) do
+    <<id::binary-size(16), _::binary>> =
+      :crypto.hash(:sha256, "#{request}/#{participant_id}/#{points}")
+
+    Ecto.UUID.load!(id)
   end
 
   defp done({:ok, _}, socket), do: reload(socket)
@@ -209,6 +230,8 @@ defmodule LeaderboardWeb.ScoreLive do
       _ -> {:error, "Enter a whole number that isn't zero"}
     end
   end
+
+  defp amount(_params), do: {:error, "Enter a whole number that isn't zero"}
 
   defp sheet("custom", %{"participant" => id}, assigns),
     do: with_person(:custom, id, assigns, %{})
@@ -248,6 +271,19 @@ defmodule LeaderboardWeb.ScoreLive do
     case Enum.find(assigns.standings, &(&1.participant_id == id)) do
       nil -> nil
       person -> Map.merge(%{kind: kind, person: person, error: nil}, extra)
+    end
+  end
+
+  defp change_game(id, from, socket) do
+    case Enum.find(socket.assigns.games, &(&1.id == id and &1.status == from)) do
+      nil ->
+        {:noreply, socket}
+
+      %{status: :open} = game ->
+        {:noreply, game |> Scoring.finish_game(opts(socket)) |> done(socket)}
+
+      game ->
+        {:noreply, game |> Scoring.resume_game(opts(socket)) |> done(socket)}
     end
   end
 
@@ -329,7 +365,12 @@ defmodule LeaderboardWeb.ScoreLive do
           >
             Players
           </.button>
-          <.button id="toggle-game" phx-click="toggle-game" class="needs-live flex-1">
+          <.button
+            id="toggle-game"
+            phx-click={if(@game.status == :open, do: "end-game", else: "resume-game")}
+            phx-value-game={@game.id}
+            class="needs-live flex-1"
+          >
             {if(@game.status == :open, do: "End game", else: "Resume game")}
           </.button>
         </div>
@@ -514,33 +555,36 @@ defmodule LeaderboardWeb.ScoreLive do
         required
         phx-mounted={JS.focus()}
       />
-      <fieldset>
-        <legend class="mb-2 font-bold">Who's playing?</legend>
-        <div class="flex flex-wrap gap-2">
-          <label :for={s <- @standings} class="chip">
-            <input
-              type="checkbox"
-              name="players[]"
-              value={s.participant_id}
-              checked={s.participant_id in @sheet.players}
-            />
-            <.token emoji={s.emoji} color={s.color} size="size-8 text-base" /> {s.name}
-          </label>
-        </div>
-      </fieldset>
-      <label
-        :if={@sheet.kind == :game && @game && @game.status == :open}
-        class="flex min-h-11 items-center gap-3 font-semibold"
-      >
-        <input
-          type="checkbox"
-          name="end_previous"
-          value="true"
-          checked
-          class="size-5 accent-(--accent)"
-        />
-        {@game.name} is over
-      </label>
+      <%!-- Ignored after it opens, so scores arriving meanwhile don't undo the choices. --%>
+      <div id="game-choices" phx-update="ignore" class="space-y-4">
+        <fieldset>
+          <legend class="mb-2 font-bold">Who's playing?</legend>
+          <div class="flex flex-wrap gap-2">
+            <label :for={s <- @standings} class="chip">
+              <input
+                type="checkbox"
+                name="players[]"
+                value={s.participant_id}
+                checked={s.participant_id in @sheet.players}
+              />
+              <.token emoji={s.emoji} color={s.color} size="size-8 text-base" /> {s.name}
+            </label>
+          </div>
+        </fieldset>
+        <label
+          :if={@sheet.kind == :game && @game && @game.status == :open}
+          class="flex min-h-11 items-center gap-3 font-semibold"
+        >
+          <input
+            type="checkbox"
+            name="end_previous"
+            value="true"
+            checked
+            class="size-5 accent-(--accent)"
+          />
+          {@game.name} is over
+        </label>
+      </div>
       <p :if={@sheet.error} id="sheet-error" role="alert" class="font-bold text-bad">
         {@sheet.error}
       </p>

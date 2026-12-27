@@ -11,7 +11,8 @@ import {Copy} from "./hooks/copy"
 const csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute("content")
 const liveSocket = new LiveSocket("/live", Socket, {
   longPollFallbackMs: 2500,
-  params: {_csrf_token: csrfToken},
+  // "sv" writes dates as 2026-01-31. New nights start on the host's date, not the server's.
+  params: {_csrf_token: csrfToken, today: new Date().toLocaleDateString("sv")},
   hooks: {...colocatedHooks, Board, Copy},
 })
 

@@ -82,6 +82,26 @@ defmodule LeaderboardWeb.AdminLiveTest do
     refute has_element?(view, "#score-link", event.scorekeeper_token)
   end
 
+  test "nobody joins a finished night", %{conn: conn} do
+    {event, [ana | _]} = night(["Ana"])
+    score(event, game(event), ana, -1)
+    Scoring.finish_event!(event, %{}, actor: keeper(event))
+    zed = Scoring.create_player!(%{name: "Zed"}, actor: admin())
+    {:ok, view, _} = conn |> sign_in() |> live(~p"/admin/events/#{event.id}")
+    refute has_element?(view, "#add-#{zed.id}")
+    render_click(view, "add", %{"player" => zed.id})
+    assert board(event) == [{"Ana", -1, 1}]
+  end
+
+  test "renaming a player updates an open big screen", %{conn: conn} do
+    {event, _} = night(["Ana"])
+    {:ok, tv, _} = live(conn, ~p"/events/#{event.public_id}")
+    [player] = Scoring.list_players!(actor: admin())
+    Scoring.update_player!(player, %{name: "Anabel"}, actor: admin())
+    Process.sleep(150)
+    assert render(tv) =~ "Anabel"
+  end
+
   test "health checks answer without a session", %{conn: conn} do
     assert conn |> get(~p"/healthz") |> response(200) == "ok"
     assert conn |> get(~p"/readyz") |> response(200) == "ok"

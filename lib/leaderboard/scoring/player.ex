@@ -5,7 +5,7 @@ defmodule Leaderboard.Scoring.Player do
     data_layer: AshSqlite.DataLayer,
     authorizers: [Ash.Policy.Authorizer]
 
-  alias Leaderboard.Scoring.Checks
+  alias Leaderboard.Scoring.{Changes, Checks}
 
   sqlite do
     table "players"
@@ -27,6 +27,8 @@ defmodule Leaderboard.Scoring.Player do
 
     update :update do
       accept [:name, :emoji, :color]
+      require_atomic? false
+      change Changes.AnnouncePlayer
     end
   end
 

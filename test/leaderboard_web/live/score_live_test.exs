@@ -60,6 +60,68 @@ defmodule LeaderboardWeb.ScoreLiveTest do
     assert statuses.() == %{"Catan" => :finished, "Azul" => :open, "Go" => :open}
   end
 
+  test "quick taps on different buttons all count", %{conn: conn} do
+    {event, [ana, ben | _]} = night()
+    game(event)
+    view = open(conn, event)
+    # The page's ids don't change until the first tap is answered.
+    request = Ecto.UUID.generate()
+
+    for {who, points} <- [{ana, "1"}, {ben, "1"}, {ana, "-1"}, {ben, "1"}] do
+      render_click(view, "score", %{
+        "participant" => who.id,
+        "points" => points,
+        "request" => request
+      })
+    end
+
+    assert {"Ana", 0, 2} in board(event)
+    assert {"Ben", 1, 1} in board(event)
+  end
+
+  test "a reconnecting phone stays on the game it was scoring", %{conn: conn} do
+    {event, _} = night()
+    older = game(event, "Older")
+    game(event, "Newer")
+    view = open(conn, event)
+    assert has_element?(view, "#current-game", "Newer")
+
+    sheet(view, "games")
+    view |> element("#pick-#{older.id}") |> render_click()
+    {:ok, again, _} = live(conn, assert_patch(view))
+    assert has_element?(again, "#current-game", "Older")
+  end
+
+  test "ending a game twice leaves it ended", %{conn: conn} do
+    {event, _} = night()
+    game = game(event)
+    view = open(conn, event)
+    for _ <- 1..2, do: render_click(view, "end-game", %{"game" => game.id})
+    assert [%{status: :finished}] = Scoring.list_games!(event.id)
+    view |> element("#toggle-game") |> render_click()
+    assert [%{status: :open}] = Scoring.list_games!(event.id)
+  end
+
+  test "someone scored by mistake can be taken out of the game again", %{conn: conn} do
+    {event, [ana, ben | _]} = night()
+    game = game(event, "Azul", %{participant_ids: [ben.id]})
+    entry = score(event, game, ana, 1)
+    Scoring.undo!(entry.id, actor: keeper(event))
+    view = open(conn, event)
+    sheet(view, "players")
+    view |> form("#game-form", %{"players" => [ben.id]}) |> render_submit()
+    assert has_element?(view, "#score-#{ana.id}", "Sitting this one out")
+  end
+
+  test "the secret link stays out of the state a crash would log", %{conn: conn} do
+    {event, _} = night()
+    view = open(conn, event)
+    render_click(view, "score", %{})
+    render_click(view, "custom", %{})
+    state = inspect(:sys.get_state(view.pid), limit: :infinity, printable_limit: :infinity)
+    refute state =~ event.scorekeeper_token
+  end
+
   test "a repeated tap counts once", %{conn: conn} do
     {event, [ana | _]} = night()
     game(event)
