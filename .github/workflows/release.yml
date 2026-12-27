@@ -1,0 +1,76 @@
+name: Release
+
+# Every pull request merged to main is released once the checks pass, unless labelled
+# `no-release`. The labels `major`, `minor` and `patch` choose the version; without one it is
+# a minor release, or a patch for bots.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# One at a time, never stopped halfway. A waiting run can be replaced by a newer one, so each
+# run looks at every pull request since the last tag.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    name: release
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write # create the tag and release
+      packages: write # push the image
+      pull-requests: read # read labels
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      SHA: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Choose the version
+        id: version
+        run: |
+          set -euo pipefail
+          latest=$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-version:refname | head -n 1)
+          if [ -n "$latest" ]; then range="$latest..$SHA"; else range="$SHA^!"; fi
+          : > "$RUNNER_TEMP/prs"
+          for commit in $(git rev-list "$range"); do
+            gh api "repos/$REPO/commits/$commit/pulls" >> "$RUNNER_TEMP/prs"
+          done
+          version=$(jq -s 'add // []
+            | map(select(.merged_at != null and .base.ref == "main"))
+            | unique_by(.number)
+            | map({labels: [.labels[].name], bot: (.user.type == "Bot")})' "$RUNNER_TEMP/prs" \
+            | .github/scripts/next-version.sh "$latest")
+          echo "Latest: ${latest:-none}. Next: ${version:-nothing to release}."
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Build and push the image
+        if: steps.version.outputs.version != ''
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          image="ghcr.io/${REPO,,}:$VERSION"
+          echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker build --tag "$image" \
+            --label "org.opencontainers.image.source=https://github.com/$REPO" \
+            --label "org.opencontainers.image.revision=$SHA" \
+            --label "org.opencontainers.image.version=$VERSION" .
+          docker push "$image"
+      # Last, so a tag always has an image behind it.
+      - name: Create the release
+        if: steps.version.outputs.version != ''
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: gh release create "$VERSION" --repo "$REPO" --target "$SHA" --title "$VERSION" --generate-notes

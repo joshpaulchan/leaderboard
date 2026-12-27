@@ -1,0 +1,51 @@
+# Tool versions and tasks. Run `mise install` once, then `mise run <task>`.
+
+[tools]
+erlang = "29.2.1"
+elixir = "1.20.5-otp-29"
+
+[env]
+# Elixir expects UTF-8 file names even where the shell's locale is unset.
+ELIXIR_ERL_OPTIONS = "+fnu"
+
+[tasks.setup]
+description = "Install dependencies, create the database and build assets"
+run = "mix setup"
+
+[tasks.db-reset]
+description = "Drop, recreate and reseed the development database"
+run = "mix ecto.reset"
+
+[tasks.dev]
+description = "Run the app at http://localhost:4000, reachable from other devices on your network"
+run = "mix phx.server"
+
+[tasks.test]
+description = "Run all tests"
+run = "mix test"
+
+[tasks.lint]
+description = "Check formatting, compile warnings, unused dependencies and pending migrations"
+run = [
+  "mix format --check-formatted",
+  "mix compile --warnings-as-errors",
+  "mix deps.unlock --check-unused",
+  "mix ash.codegen --check",
+  ".github/scripts/next-version-test.sh",
+]
+
+[tasks.image]
+description = "Build the container image (needs Docker)"
+run = "docker build --tag leaderboard:dev ."
+
+[tasks.stack]
+description = "Run the built image at http://localhost:8080 (needs Docker)"
+run = "docker compose up --build"
+
+[tasks.stack-check]
+description = "Start the stack, check it the way it will be deployed, then remove it (needs Docker)"
+run = "dev/check-stack.sh"
+
+[tasks.ci]
+description = "Everything CI runs"
+run = ["mise run lint", "mise run test"]

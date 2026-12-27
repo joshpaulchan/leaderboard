@@ -35,3 +35,6 @@ leaderboard-*.tar
 npm-debug.log
 /assets/node_modules/
 
+
+# Local databases.
+/.dev/

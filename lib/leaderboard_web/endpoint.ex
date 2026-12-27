@@ -37,12 +37,8 @@ defmodule LeaderboardWeb.Endpoint do
     plug Phoenix.Ecto.CheckRepoStatus, otp_app: :leaderboard
   end
 
-  plug Phoenix.LiveDashboard.RequestLogger,
-    param_key: "request_logger",
-    cookie_key: "request_logger"
-
   plug Plug.RequestId
-  plug Plug.Telemetry, event_prefix: [:phoenix, :endpoint]
+  plug Plug.Telemetry, event_prefix: [:phoenix, :endpoint], log: {__MODULE__, :log_level, []}
 
   plug Plug.Parsers,
     parsers: [:urlencoded, :multipart, :json],
@@ -53,4 +49,8 @@ defmodule LeaderboardWeb.Endpoint do
   plug Plug.Head
   plug Plug.Session, @session_options
   plug LeaderboardWeb.Router
+
+  @doc "Scorekeeper links are secrets, so those requests stay out of the log."
+  def log_level(%{path_info: ["score" | _]}), do: false
+  def log_level(_conn), do: :info
 end

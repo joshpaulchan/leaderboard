@@ -13,9 +13,11 @@ config :leaderboard, LeaderboardWeb.Endpoint,
 # Note `:force_ssl` is required to be set at compile-time.
 config :leaderboard, LeaderboardWeb.Endpoint,
   force_ssl: [
+    # The redirect's log line would include scorekeeper links.
+    log: false,
     rewrite_on: [:x_forwarded_proto],
     exclude: [
-      # paths: ["/health"],
+      paths: ["/healthz", "/readyz"],
       hosts: ["localhost", "127.0.0.1"]
     ]
   ]

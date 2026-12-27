@@ -7,37 +7,35 @@ defmodule LeaderboardWeb.Router do
     plug :fetch_live_flash
     plug :put_root_layout, html: {LeaderboardWeb.Layouts, :root}
     plug :protect_from_forgery
-    plug :put_secure_browser_headers
+
+    # Links carry secrets, so they are never sent on to other sites or indexed.
+    plug :put_secure_browser_headers, %{
+      "referrer-policy" => "same-origin",
+      "x-robots-tag" => "noindex"
+    }
   end
 
-  pipeline :api do
-    plug :accepts, ["json"]
+  scope "/", LeaderboardWeb do
+    get "/healthz", HealthController, :live
+    get "/readyz", HealthController, :ready
   end
 
   scope "/", LeaderboardWeb do
     pipe_through :browser
 
-    get "/", PageController, :home
-  end
+    get "/", HomeController, :show
+    get "/admin/login", AdminSessionController, :new
+    post "/admin/login", AdminSessionController, :create
+    delete "/admin/login", AdminSessionController, :delete
 
-  # Other scopes may use custom stacks.
-  # scope "/api", LeaderboardWeb do
-  #   pipe_through :api
-  # end
+    live_session :guest do
+      live "/events/:public_id", BoardLive
+      live "/score/:token", ScoreLive
+    end
 
-  # Enable LiveDashboard in development
-  if Application.compile_env(:leaderboard, :dev_routes) do
-    # If you want to use the LiveDashboard in production, you should put
-    # it behind authentication and allow only admins to access it.
-    # If your application does not have an admins-only section yet,
-    # you can use Plug.BasicAuth to set up some basic authentication
-    # as long as you are also using SSL (which you should anyway).
-    import Phoenix.LiveDashboard.Router
-
-    scope "/dev" do
-      pipe_through :browser
-
-      live_dashboard "/dashboard", metrics: LeaderboardWeb.Telemetry
+    live_session :admin, on_mount: {LeaderboardWeb.AdminAuth, :require_admin} do
+      live "/admin", AdminLive
+      live "/admin/events/:id", AdminEventLive
     end
   end
 end

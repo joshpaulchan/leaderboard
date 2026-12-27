@@ -12,8 +12,7 @@ defmodule Leaderboard.Application do
       Leaderboard.Repo,
       {DNSCluster, query: Application.get_env(:leaderboard, :dns_cluster_query) || :ignore},
       {Phoenix.PubSub, name: Leaderboard.PubSub},
-      # Start a worker by calling: Leaderboard.Worker.start_link(arg)
-      # {Leaderboard.Worker, arg},
+      LeaderboardWeb.LoginThrottle,
       # Start to serve requests, typically the last entry
       LeaderboardWeb.Endpoint
     ]

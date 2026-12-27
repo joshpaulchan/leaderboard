@@ -26,15 +26,14 @@ config :ash,
   redact_sensitive_values_in_errors?: true,
   default_string_length_count: :codepoints,
   infer_generic_action_reactors?: false,
-  many_to_many_destroy_destination_on_match?: true,
-  known_types: [AshPostgres.Timestamptz, AshPostgres.TimestamptzUsec]
+  many_to_many_destroy_destination_on_match?: true
 
 config :spark,
   formatter: [
     remove_parens?: true,
     "Ash.Resource": [
       section_order: [
-        :postgres,
+        :sqlite,
         :resource,
         :code_interface,
         :actions,
@@ -56,7 +55,14 @@ config :spark,
 
 config :leaderboard,
   ecto_repos: [Leaderboard.Repo],
+  ash_domains: [Leaderboard.Scoring],
   generators: [timestamp_type: :utc_datetime, binary_id: true]
+
+# SQLite lets one writer in at a time. The others wait, so waiting must outlast `:timeout`.
+config :leaderboard, Leaderboard.Repo,
+  timeout: 15_000,
+  busy_timeout: 16_000,
+  pool_size: 5
 
 # Configure the endpoint
 config :leaderboard, LeaderboardWeb.Endpoint,
@@ -103,6 +109,9 @@ config :logger, :default_formatter,
 
 # Use Jason for JSON parsing in Phoenix
 config :phoenix, :json_library, Jason
+
+# Kept out of the logs.
+config :phoenix, :filter_parameters, ["passphrase", "token", "secret"]
 
 # Import environment specific config. This must remain at the bottom
 # of this file so it overrides the configuration defined above.
