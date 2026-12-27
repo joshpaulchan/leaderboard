@@ -1,18 +1,77 @@
 # Leaderboard
 
-To start your Phoenix server:
+A live leaderboard for game nights. One person keeps score on a phone, and everyone watches the
+standings on the TV.
 
-* Run `mix setup` to install and setup dependencies
-* Start Phoenix endpoint with `mix phx.server` or inside IEx with `iex -S mix phx.server`
+- Create a night, add players, and get two links: one for the TV, one for the scorekeeper.
+- Give or take any number of points. Every change belongs to a game, such as "Catan".
+- Undo or change anything from the history. Nothing is ever erased.
+- The TV shows a podium, points as they land, streaks, comebacks and lead changes.
+- Finish the night to lock the scores. A tie for first can go to a tiebreaker or be shared.
 
-Now you can visit [`localhost:4000`](http://localhost:4000) from your browser.
+Built with Elixir, [Ash](https://ash-hq.org), Phoenix LiveView and Postgres.
 
-Ready to run in production? Please [check our deployment guides](https://phoenix.hexdocs.pm/deployment.html).
+## Run it
 
-## Learn more
+Install [mise](https://mise.jdx.dev), then:
 
-* Official website: https://www.phoenixframework.org/
-* Guides: https://phoenix.hexdocs.pm/overview.html
-* Docs: https://phoenix.hexdocs.pm
-* Forum: https://elixirforum.com/c/phoenix-forum
-* Source: https://github.com/phoenixframework/phoenix
+```sh
+mise trust && mise install
+mise run setup
+mise run dev
+```
+
+Open <http://localhost:4000/admin> and sign in with `game night`. There is a demo night to look at.
+Other devices on your network can use your computer's address in place of `localhost`; open the admin
+page at that address so the links it shows work on them too.
+
+`mise run setup` starts its own Postgres, so Docker isn't needed. If something already listens on
+port 5432, that is used instead, with the user and password `postgres`. To use Docker for it, run
+`docker compose up -d db` first.
+
+On a Linux version without a prebuilt Erlang, `mise install` compiles it. That needs a C compiler and
+the OpenSSL headers.
+
+| Command | What it does |
+|---|---|
+| `mise run dev` | Runs the app and reloads as you edit |
+| `mise run test` | Runs the tests |
+| `mise run ci` | Runs the lint checks and tests that CI runs |
+| `mise run db-reset` | Deletes the development data and starts again with the demo |
+| `mise run stack` | Runs the container image and Postgres on port 8080 (needs Docker) |
+
+## Deploy it
+
+Each release publishes `ghcr.io/joshpaulchan/leaderboard:<version>`. It needs a Postgres 18 database
+and these settings:
+
+| Variable | Meaning |
+|---|---|
+| `DATABASE_URL` | `ecto://user:password@host/database` |
+| `SECRET_KEY_BASE` | At least 64 random characters, such as from `mix phx.gen.secret` |
+| `PHX_HOST` | The host people open, such as `scores.example.com` |
+| `ADMIN_PASSPHRASE` | At least 12 characters. Changing it signs every admin out |
+| `PORT` | Defaults to `8080` |
+
+- Put it behind a proxy that handles HTTPS, passes WebSockets through and sets `X-Forwarded-Proto`.
+- The database user must be able to create tables: the app updates its schema when it starts.
+- Run one copy. Live updates and the sign-in limit aren't shared between copies.
+- It runs as user 65532 and writes only to `/tmp`, so the filesystem can be read-only.
+- `/healthz` says the app is running. `/readyz` says it can also reach the database.
+
+## How it fits together
+
+`lib/leaderboard/scoring.ex` lists everything the app can do. The screens in
+`lib/leaderboard_web/live/` call only those functions, and the rules live beneath them in
+`lib/leaderboard/scoring/`. Totals are always added up from the point entries, so a total can't
+disagree with the history. Undoing adds an opposite entry.
+
+## Releases
+
+Every pull request merged to `main` is released once the checks pass. Label it `major`, `minor` or
+`patch` to choose the version, or `no-release` to skip it. Without a label it is a minor release.
+
+## License
+
+[Apache 2.0](LICENSE). The fonts in `priv/static/fonts` are under the SIL Open Font License, and
+canvas-confetti is under the ISC license.

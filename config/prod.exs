@@ -15,7 +15,7 @@ config :leaderboard, LeaderboardWeb.Endpoint,
   force_ssl: [
     rewrite_on: [:x_forwarded_proto],
     exclude: [
-      # paths: ["/health"],
+      paths: ["/healthz", "/readyz"],
       hosts: ["localhost", "127.0.0.1"]
     ]
   ]
