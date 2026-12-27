@@ -32,9 +32,9 @@ config :ash,
 config :spark,
   formatter: [
     remove_parens?: true,
-    "Ash.Resource": [
+    "Leaderboard.Resource": [
+      type: Ash.Resource,
       section_order: [
-        :postgres,
         :resource,
         :code_interface,
         :actions,
@@ -54,7 +54,25 @@ config :spark,
     "Ash.Domain": [section_order: [:resources, :policies, :authorization, :domain, :execution]]
   ]
 
+# The database to build for. The running app can't switch; see `Leaderboard.Database`.
+database =
+  case System.get_env("DATABASE", "postgres") do
+    "postgres" -> :postgres
+    "sqlite" -> :sqlite
+    other -> raise "DATABASE must be postgres or sqlite, not #{inspect(other)}"
+  end
+
+config :leaderboard, Leaderboard.Repo,
+  priv: "priv/#{database}",
+  snapshots_path: "priv/#{database}/resource_snapshots"
+
+# SQLite lets one writer in at a time. The others wait, so waiting must outlast `:timeout`.
+if database == :sqlite do
+  config :leaderboard, Leaderboard.Repo, timeout: 15_000, busy_timeout: 16_000, pool_size: 5
+end
+
 config :leaderboard,
+  database: database,
   ecto_repos: [Leaderboard.Repo],
   ash_domains: [Leaderboard.Scoring],
   generators: [timestamp_type: :utc_datetime, binary_id: true]

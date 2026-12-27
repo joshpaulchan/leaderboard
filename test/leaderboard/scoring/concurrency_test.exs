@@ -6,12 +6,14 @@ defmodule Leaderboard.Scoring.ConcurrencyTest do
 
   alias Ecto.Adapters.SQL.Sandbox
   alias Leaderboard.{Repo, Scoring}
+  alias Leaderboard.Scoring.{Event, Player}
 
   setup do
     Sandbox.mode(Repo, :auto)
 
     on_exit(fn ->
-      Repo.query!("truncate events, players cascade")
+      Repo.delete_all(Event)
+      Repo.delete_all(Player)
       Sandbox.mode(Repo, :manual)
     end)
   end

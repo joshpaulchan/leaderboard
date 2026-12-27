@@ -1,19 +1,31 @@
 defmodule Leaderboard.Scoring.Game do
   @moduledoc "One board game played during an event. Every point change belongs to a game."
-  use Ash.Resource,
+  use Leaderboard.Resource,
     domain: Leaderboard.Scoring,
-    data_layer: AshPostgres.DataLayer,
     authorizers: [Ash.Policy.Authorizer],
     notifiers: [Ash.Notifier.PubSub]
 
   alias Leaderboard.Scoring.{Changes, Checks, Event, GamePlayer, PointEntry}
 
-  postgres do
-    table "games"
-    repo Leaderboard.Repo
+  on_postgres do
+    postgres do
+      table "games"
+      repo Leaderboard.Repo
 
-    references do
-      reference :event, on_delete: :delete
+      references do
+        reference :event, on_delete: :delete
+      end
+    end
+  end
+
+  on_sqlite do
+    sqlite do
+      table "games"
+      repo Leaderboard.Repo
+
+      references do
+        reference :event, on_delete: :delete
+      end
     end
   end
 

@@ -1,20 +1,33 @@
 defmodule Leaderboard.Scoring.Participant do
   @moduledoc "A player's place in one event. Their score is the sum of their entries."
-  use Ash.Resource,
+  use Leaderboard.Resource,
     domain: Leaderboard.Scoring,
-    data_layer: AshPostgres.DataLayer,
     authorizers: [Ash.Policy.Authorizer],
     notifiers: [Ash.Notifier.PubSub]
 
   alias Leaderboard.Scoring.{Changes, Checks, Event, Player, PointEntry}
 
-  postgres do
-    table "participants"
-    repo Leaderboard.Repo
+  on_postgres do
+    postgres do
+      table "participants"
+      repo Leaderboard.Repo
 
-    references do
-      reference :event, on_delete: :delete
-      reference :player, on_delete: :restrict
+      references do
+        reference :event, on_delete: :delete
+        reference :player, on_delete: :restrict
+      end
+    end
+  end
+
+  on_sqlite do
+    sqlite do
+      table "participants"
+      repo Leaderboard.Repo
+
+      references do
+        reference :event, on_delete: :delete
+        reference :player, on_delete: :restrict
+      end
     end
   end
 

@@ -1,4 +1,5 @@
-# Builds a release and copies it into a small image. Settings come from the environment; see README.md.
+# Builds the app for each database and copies both into a small image, which starts the one its
+# settings name. Settings come from the environment; see README.md.
 # Keep these versions in step with mise.toml.
 ARG ELIXIR_VERSION=1.20.5
 ARG OTP_VERSION=29.2.1
@@ -34,7 +35,10 @@ RUN mkdir config
 # to ensure any relevant config change will trigger the dependencies
 # to be re-compiled.
 COPY config/config.exs config/${MIX_ENV}.exs config/
-RUN mix deps.compile
+# Each database has its own build, and the dependencies are the same in both.
+RUN mix deps.compile \
+  && mkdir _build/sqlite \
+  && cp -r _build/prod _build/sqlite/
 
 RUN mix assets.setup
 
@@ -54,7 +58,8 @@ RUN mix assets.deploy
 COPY config/runtime.exs config/
 
 COPY rel rel
-RUN mix release
+RUN DATABASE=postgres mix release --path /release/postgres \
+  && DATABASE=sqlite mix release --path /release/sqlite
 
 # start a new build stage so that the final image will only contain
 # the compiled release and other runtime necessities
@@ -74,7 +79,8 @@ ENV LC_ALL=en_US.UTF-8
 
 WORKDIR /app
 
-# The release writes only to /tmp, so the rest of the filesystem can be read-only.
+# The app writes only to /tmp, and to /data with SQLite, so the rest of the filesystem can be
+# read-only.
 # Distribution is off: there is one copy of the app and nothing connects to its shell.
 ENV MIX_ENV="prod" \
   PORT="8080" \
@@ -82,10 +88,12 @@ ENV MIX_ENV="prod" \
   RELEASE_DISTRIBUTION="none" \
   ERL_CRASH_DUMP="/tmp/erl_crash.dump"
 
-COPY --from=builder /app/_build/prod/rel/leaderboard ./
+COPY --from=builder /release ./
+COPY rel/docker/start ./
 
 # Numeric, so Kubernetes can check that it isn't root.
+RUN mkdir /data && chown 65532:65532 /data
 USER 65532:65532
 EXPOSE 8080
 
-CMD ["/bin/sh", "-c", "/app/bin/migrate && exec /app/bin/server"]
+CMD ["/app/start"]

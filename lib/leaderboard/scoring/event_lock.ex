@@ -8,6 +8,7 @@ defmodule Leaderboard.Scoring.EventLock do
   """
   require Ash.Query
 
+  alias Leaderboard.Database
   alias Leaderboard.Scoring.{Event, Game, Participant, PointEntry}
 
   @doc "The id of the event a changeset or action input belongs to, or nil."
@@ -33,7 +34,7 @@ defmodule Leaderboard.Scoring.EventLock do
   def lock(event_id) do
     Event
     |> Ash.Query.filter(id == ^event_id)
-    |> Ash.Query.lock(:for_update)
+    |> Database.lock_rows()
     |> Ash.read_one!(authorize?: false)
   end
 

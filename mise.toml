@@ -1,4 +1,5 @@
 # Tool versions and tasks. Run `mise install` once, then `mise run <task>`.
+# Tasks use Postgres. Put `DATABASE=sqlite` in front of `mise run` to use SQLite.
 
 [tools]
 erlang = "29.2.1"
@@ -16,7 +17,7 @@ depends = ["db"]
 run = "mix setup"
 
 [tasks.db]
-description = "Start Postgres on 127.0.0.1:5432, unless something already listens there"
+description = "Start Postgres on 127.0.0.1:5432, unless something already listens there or DATABASE=sqlite"
 run = "dev/db.sh start"
 
 [tasks.db-stop]
@@ -54,8 +55,8 @@ description = "Build the container image (needs Docker)"
 run = "docker build --tag leaderboard:dev ."
 
 [tasks.stack]
-description = "Run the built image and Postgres at http://localhost:8080 (needs Docker)"
-run = "docker compose --profile app up --build"
+description = "Run the built image and its database at http://localhost:8080 (needs Docker)"
+run = "docker compose --profile ${DATABASE:-postgres} up --build"
 
 [tasks.stack-check]
 description = "Start the stack, check it the way it will be deployed, then remove it (needs Docker)"

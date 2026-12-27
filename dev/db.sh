@@ -10,6 +10,7 @@ listening() { (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null; }
 
 case "${1:-start}" in
   start)
+    if [ "${DATABASE:-postgres}" = sqlite ]; then mkdir -p .dev; exit 0; fi
     if listening; then exit 0; fi
     if [ ! -f "$data/PG_VERSION" ]; then
       mkdir -p "$data"

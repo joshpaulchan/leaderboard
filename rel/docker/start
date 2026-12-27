@@ -1,0 +1,18 @@
+#!/bin/sh
+# Updates the tables, then starts the build for whichever database the settings name.
+set -eu
+
+if [ -n "${DATABASE_URL:-}" ] && [ -z "${DATABASE_PATH:-}" ]; then
+  build=postgres
+elif [ -n "${DATABASE_PATH:-}" ] && [ -z "${DATABASE_URL:-}" ]; then
+  build=sqlite
+else
+  echo "Set exactly one of these:" >&2
+  echo "  DATABASE_URL   to use Postgres, such as ecto://USER:PASS@HOST/DATABASE" >&2
+  echo "  DATABASE_PATH  to use SQLite, such as /data/leaderboard.db" >&2
+  exit 1
+fi
+
+cd -P -- "$(dirname -- "$0")/$build/bin"
+./migrate
+exec ./server

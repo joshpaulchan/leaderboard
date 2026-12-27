@@ -28,34 +28,25 @@ defmodule Leaderboard.Scoring.PointEntryTest do
 
     test "the database itself refuses an entry without a game", c do
       entry = score(c.event, c.game, c.ana, 1)
-
-      assert_raise Postgrex.Error, ~r/not_null_violation/, fn ->
-        Repo.query!("update point_entries set game_id = null where id = $1", [
-          Ecto.UUID.dump!(entry.id)
-        ])
-      end
+      assert refused(entry, game_id: nil) =~ ~r/not_null_violation|NOT NULL constraint/
     end
 
     test "the database itself refuses a participant from another night", c do
       entry = score(c.event, c.game, c.ana, 1)
       {_other, [stranger | _]} = night()
 
-      assert_raise Postgrex.Error, ~r/foreign_key_violation/, fn ->
-        Repo.query!("update point_entries set participant_id = $2 where id = $1", [
-          Ecto.UUID.dump!(entry.id),
-          Ecto.UUID.dump!(stranger.id)
-        ])
-      end
+      assert refused(entry, participant_id: stranger.id) =~
+               ~r/foreign_key_violation|FOREIGN KEY constraint/
     end
 
     test "the database itself refuses zero points", c do
       entry = score(c.event, c.game, c.ana, 1)
+      assert refused(entry, points: 0) =~ "points_not_zero"
+    end
 
-      assert_raise Postgrex.Error, ~r/check_violation/, fn ->
-        Repo.query!("update point_entries set points = 0 where id = $1", [
-          Ecto.UUID.dump!(entry.id)
-        ])
-      end
+    test "the database itself refuses a reversal of nothing", c do
+      entry = score(c.event, c.game, c.ana, 1)
+      assert refused(entry, kind: :reversal) =~ "only_reversals_reverse"
     end
 
     test "rejects a participant from another night", c do
@@ -164,5 +155,15 @@ defmodule Leaderboard.Scoring.PointEntryTest do
   defp player_ids(game) do
     Ash.load!(game, :game_players, authorize?: false).game_players
     |> Enum.map(& &1.participant_id)
+  end
+
+  # Changes the row without going through the app, and returns the database's complaint.
+  defp refused(entry, changes) do
+    Scoring.PointEntry
+    |> where(id: ^entry.id)
+    |> Repo.update_all(set: changes)
+    |> then(&flunk("saved: #{inspect(&1)}"))
+  rescue
+    error in [Postgrex.Error, Exqlite.Error] -> Exception.message(error)
   end
 end
