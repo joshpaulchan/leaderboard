@@ -1,105 +1,327 @@
-/* See the Tailwind configuration guide for advanced usage
-   https://tailwindcss.com/docs/configuration */
-
 @import "tailwindcss" source(none);
 @import "phoenix-colocated/leaderboard/colocated.css";
 @source "../css";
 @source "../js";
 @source "../../lib/leaderboard_web";
-/* Required for Tailwind to automatically pick up changes in colocated CSS files in dev */
 @source "../../_build/dev/phoenix-colocated/leaderboard/*/";
 
-/* A Tailwind plugin that makes "hero-#{ICON}" classes available.
-   The heroicons installation itself is managed by your mix.exs */
+/* Makes "hero-#{ICON}" classes available. */
 @plugin "../vendor/heroicons";
 
-/* daisyUI Tailwind Plugin. */
-@plugin "daisyui/packages/bundle/daisyui" {
-  themes: false;
-}
-
-/* daisyUI theme plugin.
-  We ship with two themes, a light one inspired on Phoenix colors and a dark one inspired
-  on Elixir colors. Build your own at: https://daisyui.com/theme-generator/ */
-@plugin "daisyui/packages/bundle/daisyui-theme" {
-  name: "dark";
-  default: false;
-  prefersdark: true;
-  color-scheme: "dark";
-  --color-base-100: oklch(30.33% 0.016 252.42);
-  --color-base-200: oklch(25.26% 0.014 253.1);
-  --color-base-300: oklch(20.15% 0.012 254.09);
-  --color-base-content: oklch(97.807% 0.029 256.847);
-  --color-primary: oklch(58% 0.233 277.117);
-  --color-primary-content: oklch(96% 0.018 272.314);
-  --color-secondary: oklch(58% 0.233 277.117);
-  --color-secondary-content: oklch(96% 0.018 272.314);
-  --color-accent: oklch(60% 0.25 292.717);
-  --color-accent-content: oklch(96% 0.016 293.756);
-  --color-neutral: oklch(37% 0.044 257.287);
-  --color-neutral-content: oklch(98% 0.003 247.858);
-  --color-info: oklch(58% 0.158 241.966);
-  --color-info-content: oklch(97% 0.013 236.62);
-  --color-success: oklch(60% 0.118 184.704);
-  --color-success-content: oklch(98% 0.014 180.72);
-  --color-warning: oklch(66% 0.179 58.318);
-  --color-warning-content: oklch(98% 0.022 95.277);
-  --color-error: oklch(58% 0.253 17.585);
-  --color-error-content: oklch(96% 0.015 12.422);
-  --radius-selector: 0.25rem;
-  --radius-field: 0.25rem;
-  --radius-box: 0.5rem;
-  --size-selector: 0.21875rem;
-  --size-field: 0.21875rem;
-  --border: 1.5px;
-  --depth: 1;
-  --noise: 0;
-}
-
-@plugin "daisyui/packages/bundle/daisyui-theme" {
-  name: "light";
-  default: true;
-  prefersdark: false;
-  color-scheme: "light";
-  --color-base-100: oklch(98% 0 0);
-  --color-base-200: oklch(96% 0.001 286.375);
-  --color-base-300: oklch(92% 0.004 286.32);
-  --color-base-content: oklch(21% 0.006 285.885);
-  --color-primary: oklch(70% 0.213 47.604);
-  --color-primary-content: oklch(98% 0.016 73.684);
-  --color-secondary: oklch(55% 0.027 264.364);
-  --color-secondary-content: oklch(98% 0.002 247.839);
-  --color-accent: oklch(0% 0 0);
-  --color-accent-content: oklch(100% 0 0);
-  --color-neutral: oklch(44% 0.017 285.786);
-  --color-neutral-content: oklch(98% 0 0);
-  --color-info: oklch(62% 0.214 259.815);
-  --color-info-content: oklch(97% 0.014 254.604);
-  --color-success: oklch(70% 0.14 182.503);
-  --color-success-content: oklch(98% 0.014 180.72);
-  --color-warning: oklch(66% 0.179 58.318);
-  --color-warning-content: oklch(98% 0.022 95.277);
-  --color-error: oklch(58% 0.253 17.585);
-  --color-error-content: oklch(96% 0.015 12.422);
-  --radius-selector: 0.25rem;
-  --radius-field: 0.25rem;
-  --radius-box: 0.5rem;
-  --size-selector: 0.21875rem;
-  --size-field: 0.21875rem;
-  --border: 1.5px;
-  --depth: 1;
-  --noise: 0;
-}
-
-/* Add variants based on LiveView classes */
 @custom-variant phx-click-loading (.phx-click-loading&, .phx-click-loading &);
 @custom-variant phx-submit-loading (.phx-submit-loading&, .phx-submit-loading &);
-@custom-variant phx-change-loading (.phx-change-loading&, .phx-change-loading &);
 
-/* Use the data attribute for dark mode  */
-@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+@font-face {
+  font-family: "Lilita One";
+  src: url("/fonts/lilita-one.woff2") format("woff2");
+  font-display: swap;
+}
 
-/* Make LiveView wrapper divs transparent for layout */
+@font-face {
+  font-family: "Figtree";
+  src: url("/fonts/figtree.woff2") format("woff2");
+  font-weight: 400 800;
+  font-display: swap;
+}
+
+@theme inline {
+  --font-sans: "Figtree", ui-sans-serif, system-ui, sans-serif;
+  --color-soft: var(--soft);
+  --color-bad: var(--bad);
+  --color-accent: var(--accent);
+}
+
+/* Make LiveView wrapper divs transparent for layout. */
 [data-phx-session], [data-phx-teleported-src] { display: contents }
 
-/* This file is for your main application CSS */
+/* ---- Looks. "bg" is the table, "card" is a tile lying on it, "edge" is a tile's side. ---- */
+
+.stage {
+  min-height: 100dvh;
+  background: var(--table);
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+
+.stage[data-look="neon"] {
+  color-scheme: dark;
+  --table: radial-gradient(120% 90% at 50% 0%, #233079 0%, #12183f 55%, #0b0f2a 100%);
+  --ink: #f5f7ff;
+  --soft: #b4bdea;
+  --card: #1d2660;
+  --card-ink: #f5f7ff;
+  --card-soft: #b4bdea;
+  --edge: #0a0e29;
+  --well: #131a47;
+  --accent: #ffd23f;
+  --accent-ink: #241c00;
+  --bad: #ff9aa9;
+}
+
+.stage[data-look="tabletop"] {
+  color-scheme: light;
+  --table: radial-gradient(110% 90% at 50% 10%, #2a7558 0%, #18523c 60%, #0f3b2b 100%);
+  --ink: #fdf6e3;
+  --soft: #c4dccb;
+  --card: #fbf2dc;
+  --card-ink: #2d2215;
+  --card-soft: #6d5c43;
+  --edge: #0a2a1e;
+  --well: #efe2c2;
+  --accent: #e8502f;
+  --accent-ink: #2a0a02;
+  --bad: #ffc2b3;
+}
+
+.stage[data-look="sunset"] {
+  color-scheme: light;
+  --table: linear-gradient(175deg, #ffd08a 0%, #ffa37a 45%, #f77f8f 100%);
+  --ink: #3d1233;
+  --soft: #5e2549;
+  --card: #fff6ec;
+  --card-ink: #3d1233;
+  --card-soft: #7c4565;
+  --edge: #a63f5d;
+  --well: #ffe6d3;
+  --accent: #6c2bd9;
+  --accent-ink: #ffffff;
+  --bad: #8f0f2e;
+}
+
+/* ---- Pieces. In the components layer, so Tailwind utilities can adjust them. ---- */
+@layer components {
+
+.display {
+  font-family: "Lilita One", var(--font-sans);
+  font-weight: 400;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+.score { font-family: "Lilita One", var(--font-sans); font-variant-numeric: tabular-nums; line-height: 1; }
+
+.panel, .tile {
+  background: var(--card);
+  color: var(--card-ink);
+  border-radius: 1.25rem;
+  box-shadow: 0 5px 0 var(--edge);
+  --soft: var(--card-soft);
+}
+.panel { padding: 1.5rem; }
+.stage[data-look="tabletop"] :is(.panel, .tile, .sheet) { --bad: #a3260d; }
+
+.token {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  border-radius: 999px;
+  background: var(--piece);
+  box-shadow: inset 0 -0.14em 0 rgb(0 0 0 / 0.22), inset 0 0.1em 0 rgb(255 255 255 / 0.3);
+  line-height: 1;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 3rem;
+  padding: 0.5rem 1.15rem;
+  border-radius: 0.9rem;
+  font-weight: 800;
+  cursor: pointer;
+  background: var(--well);
+  color: var(--card-ink);
+  box-shadow: 0 4px 0 var(--edge);
+  transition: translate 80ms, box-shadow 80ms;
+  user-select: none;
+  touch-action: manipulation;
+}
+.btn[data-variant="primary"] { background: var(--accent); color: var(--accent-ink); }
+.btn[data-variant="danger"] { background: transparent; box-shadow: inset 0 0 0 2px currentColor; }
+.btn:active { translate: 0 3px; box-shadow: 0 1px 0 var(--edge); }
+.btn[data-variant="danger"]:active { box-shadow: inset 0 0 0 2px currentColor; }
+.btn:disabled, .btn.phx-click-loading { opacity: 0.55; pointer-events: none; }
+
+:is(.btn, .field, a, button, .chip):focus-visible,
+.chip:has(:focus-visible) { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+.field {
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.5rem 0.9rem;
+  border-radius: 0.9rem;
+  background: var(--well);
+  color: var(--card-ink);
+  border: 2px solid transparent;
+  font-size: 1rem;
+}
+.field[aria-invalid="true"] { border-color: var(--bad); }
+
+/* A checkbox or radio drawn as a selectable piece. */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.3rem 0.85rem 0.3rem 0.4rem;
+  border-radius: 999px;
+  background: var(--well);
+  font-weight: 700;
+  cursor: pointer;
+  opacity: 0.6;
+}
+.chip:has(:checked) { opacity: 1; box-shadow: inset 0 0 0 3px var(--accent); }
+.chip input { position: absolute; opacity: 0; pointer-events: none; }
+
+.notices { position: fixed; inset: auto 0 0; z-index: 60; display: grid; gap: 0.5rem; padding: 1rem; justify-items: center; pointer-events: none; }
+.notice {
+  pointer-events: auto;
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+  width: min(28rem, 100%);
+  padding: 0.9rem 1.1rem;
+  border-radius: 1rem;
+  background: #fff;
+  color: #1a1a24;
+  box-shadow: 0 5px 0 var(--edge), 0 12px 32px rgb(0 0 0 / 0.35);
+}
+.notice[hidden] { display: none; }
+.notice[data-kind="error"] { border-left: 0.5rem solid #d3264a; }
+.notice[data-kind="info"] { border-left: 0.5rem solid #1d9a5b; }
+
+/* Score buttons need a live connection; a tap while offline would be lost. */
+[data-phx-main]:not(.phx-connected) .needs-live { opacity: 0.45; pointer-events: none; }
+
+/* ---- Bottom sheet on the phone ---- */
+
+.sheet-back { position: fixed; inset: 0; z-index: 40; background: rgb(0 0 0 / 0.55); }
+.sheet {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 50;
+  max-height: 88dvh;
+  overflow-y: auto;
+  margin-inline: auto;
+  width: min(34rem, 100%);
+  padding: 1.5rem 1.25rem calc(1.5rem + env(safe-area-inset-bottom));
+  border-radius: 1.75rem 1.75rem 0 0;
+  background: var(--card);
+  color: var(--card-ink);
+  --soft: var(--card-soft);
+  animation: rise 180ms ease-out;
+}
+@keyframes rise { from { translate: 0 30%; opacity: 0; } }
+
+/* ---- The big screen: sized from the viewport so it fills any TV without scrolling ---- */
+
+.board {
+  height: 100dvh;
+  min-height: 34rem;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 2.5vh;
+  padding: 3.5vh 4vw;
+  overflow: hidden;
+}
+.podium { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5vw; align-items: end; width: min(84rem, 100%); margin-inline: auto; min-height: 0; container-type: size; }
+.podium > :nth-child(1) { order: 2; }
+.podium > :nth-child(2) { order: 1; }
+.podium > :nth-child(3) { order: 3; }
+.step { display: grid; justify-items: center; align-content: end; height: 100%; min-width: 0; position: relative; }
+.step .token { width: 13vh; height: 13vh; font-size: 7vh; margin-bottom: -2.2vh; z-index: 1; }
+.plinth {
+  --soft: var(--card-soft);
+  width: 100%;
+  display: grid;
+  align-content: start;
+  grid-auto-rows: max-content;
+  min-height: max-content;
+  justify-items: center;
+  gap: 1vh;
+  padding: 3.4vh 1vw 1vh;
+  border-radius: 1.5rem 1.5rem 0.5rem 0.5rem;
+  background: var(--card);
+  color: var(--card-ink);
+  box-shadow: inset 0 1.1vh 0 var(--piece), 0 7px 0 var(--edge);
+  transition: height 500ms cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+.step .plinth { --room: calc(100cqh - 11vh); }
+.step[data-rank="1"] .plinth { height: var(--room); }
+.step[data-rank="2"] .plinth { height: calc(var(--room) * 0.8); }
+.step[data-rank="3"] .plinth { height: calc(var(--room) * 0.64); }
+.step .name { font-size: clamp(1.1rem, 4vh, 3rem); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.step .score { font-size: clamp(2rem, 9.5vh, 7rem); }
+.step[data-rank="3"] .score { font-size: clamp(1.8rem, 7.5vh, 6rem); }
+
+.rest { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr)); gap: 1.4vh 1.2vw; width: min(84rem, 100%); margin-inline: auto; }
+.row { position: relative; display: flex; align-items: center; gap: 1rem; padding: 0.9vh 1.1rem; min-width: 0; }
+.row .token { width: 5.6vh; height: 5.6vh; font-size: 3vh; }
+.row .name { flex: 1; min-width: 0; font-size: clamp(1rem, 3vh, 2rem); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row .score { font-size: clamp(1.3rem, 4vh, 2.6rem); }
+.row .place { width: 2ch; text-align: right; font-size: clamp(1rem, 2.6vh, 1.6rem); color: var(--soft); }
+
+.popup {
+  position: absolute;
+  z-index: 20;
+  top: 0;
+  right: 8%;
+  padding: 0.1em 0.45em;
+  border-radius: 0.5em;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-family: "Lilita One", var(--font-sans);
+  font-size: clamp(1.6rem, 6vh, 4rem);
+  box-shadow: 0 4px 0 var(--edge);
+  pointer-events: none;
+  animation: pop 1900ms cubic-bezier(0.2, 1.4, 0.4, 1) forwards;
+}
+.popup[data-loss] { background: #fff; color: #8f1230; }
+@keyframes pop {
+  0% { scale: 0.2; opacity: 0; }
+  14% { scale: 1.1; opacity: 1; }
+  22%, 75% { scale: 1; opacity: 1; translate: 0 0; }
+  100% { opacity: 0; translate: 0 -60%; }
+}
+
+.banner {
+  position: fixed;
+  z-index: 30;
+  inset: 38% auto auto 50%;
+  translate: -50% -50%;
+  rotate: -3deg;
+  padding: 0.35em 0.9em;
+  border-radius: 0.5em;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-family: "Lilita One", var(--font-sans);
+  font-size: clamp(2rem, 9vh, 6rem);
+  white-space: nowrap;
+  box-shadow: 0 8px 0 var(--edge), 0 20px 60px rgb(0 0 0 / 0.4);
+  pointer-events: none;
+  animation: slam 2800ms cubic-bezier(0.2, 1.3, 0.4, 1) forwards;
+}
+@keyframes slam {
+  0% { scale: 2.4; opacity: 0; }
+  12%, 82% { scale: 1; opacity: 1; }
+  100% { scale: 0.9; opacity: 0; }
+}
+
+@media (orientation: portrait) and (max-width: 48rem) {
+  .board { height: auto; min-height: 100dvh; overflow: visible; }
+  .podium { container-type: normal; }
+  .step[data-rank="1"] .plinth { height: 30vh; }
+  .step[data-rank="2"] .plinth { height: 24vh; }
+  .step[data-rank="3"] .plinth { height: 20vh; }
+  .step .token { width: 9vh; height: 9vh; font-size: 5vh; }
+  .step .score { font-size: clamp(1.8rem, 6vh, 4rem); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { transition-duration: 1ms !important; }
+  .sheet { animation: none; }
+  .popup, .banner { animation-name: hold; animation-timing-function: linear; }
+  @keyframes hold { 0%, 99% { opacity: 1; } 100% { opacity: 0; } }
+}
+}

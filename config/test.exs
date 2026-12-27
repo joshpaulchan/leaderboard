@@ -18,6 +18,8 @@ config :leaderboard, Leaderboard.Repo,
   pool: Ecto.Adapters.SQL.Sandbox,
   pool_size: System.schedulers_online() * 2
 
+config :leaderboard, admin_passphrase: "test passphrase"
+
 # We don't run a server during test. If one is required,
 # you can enable the server option below.
 config :leaderboard, LeaderboardWeb.Endpoint,

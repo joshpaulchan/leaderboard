@@ -21,9 +21,8 @@ config :leaderboard, Leaderboard.Repo,
 # watchers to your application. For example, we can use it
 # to bundle .js and .css sources.
 config :leaderboard, LeaderboardWeb.Endpoint,
-  # Binding to loopback ipv4 address prevents access from other machines.
-  # Change to `ip: {0, 0, 0, 0}` to allow access from other machines.
-  http: [ip: {127, 0, 0, 1}],
+  # Reachable from other devices on your network, so a phone can keep score.
+  http: [ip: {0, 0, 0, 0}],
   check_origin: false,
   code_reloader: true,
   debug_errors: true,
@@ -56,8 +55,8 @@ config :leaderboard, LeaderboardWeb.Endpoint,
 # configured to run both http and https servers on
 # different ports.
 
-# Enable dev routes for dashboard and mailbox
-config :leaderboard, dev_routes: true
+# Development only. Production reads ADMIN_PASSPHRASE in runtime.exs.
+config :leaderboard, admin_passphrase: System.get_env("ADMIN_PASSPHRASE", "game night")
 
 # Do not include metadata nor timestamps in development logs
 config :logger, :default_formatter, format: "[$level] $message\n"
