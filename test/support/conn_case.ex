@@ -9,8 +9,8 @@ defmodule LeaderboardWeb.ConnCase do
 
   Finally, if the test case interacts with the database,
   we enable the SQL sandbox, so changes done to the database
-  are reverted at the end of every test. SQLite allows one writer
-  at a time, so tests that use the database are not async.
+  are reverted at the end of every test. Database tests can be `async: true`;
+  on SQLite they still run one at a time (see `test/test_helper.exs`).
   """
 
   use ExUnit.CaseTemplate

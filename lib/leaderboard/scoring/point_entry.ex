@@ -3,28 +3,56 @@ defmodule Leaderboard.Scoring.PointEntry do
   One point change. Entries are only ever added: undoing one adds its opposite, and
   correcting one undoes it and adds the right amount.
   """
-  use Ash.Resource,
+  use Leaderboard.Resource,
     domain: Leaderboard.Scoring,
-    data_layer: AshSqlite.DataLayer,
     authorizers: [Ash.Policy.Authorizer],
     notifiers: [Ash.Notifier.PubSub]
 
   alias Leaderboard.Scoring.{Changes, Checks, CorrectEntry, Event, Game, Participant}
 
-  sqlite do
-    table "point_entries"
-    repo Leaderboard.Repo
+  on_postgres do
+    postgres do
+      table "point_entries"
+      repo Leaderboard.Repo
 
-    references do
-      reference :event, on_delete: :delete
-      reference :game, on_delete: :delete
-      reference :participant, on_delete: :delete
-      reference :reverses, on_delete: :delete
+      references do
+        reference :event, on_delete: :delete
+        reference :game, on_delete: :delete, match_with: [event_id: :event_id]
+        reference :participant, on_delete: :delete, match_with: [event_id: :event_id]
+        reference :reverses, on_delete: :delete
+      end
+
+      check_constraints do
+        check_constraint :points, "points_not_zero", check: "points <> 0"
+
+        check_constraint :reverses_id, "only_reversals_reverse",
+          check: "(kind = 'reversal') = (reverses_id is not null)"
+      end
+
+      custom_indexes do
+        index [:event_id, :inserted_at]
+        index [:participant_id]
+      end
     end
+  end
 
-    custom_indexes do
-      index [:event_id, :inserted_at]
-      index [:participant_id]
+  # The migration was edited by hand to add the same rules as Postgres.
+  on_sqlite do
+    sqlite do
+      table "point_entries"
+      repo Leaderboard.Repo
+
+      references do
+        reference :event, on_delete: :delete
+        reference :game, on_delete: :delete
+        reference :participant, on_delete: :delete
+        reference :reverses, on_delete: :delete
+      end
+
+      custom_indexes do
+        index [:event_id, :inserted_at]
+        index [:participant_id]
+      end
     end
   end
 

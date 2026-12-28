@@ -39,11 +39,32 @@ if config_env() == :dev do
 end
 
 if config_env() == :prod do
-  database_path =
-    System.get_env("DATABASE_PATH") ||
-      raise "environment variable DATABASE_PATH is missing. For example: /data/leaderboard.db"
+  # The scheme says which database to use. The container starts the build that matches it; see
+  # rel/docker/start. Errors leave the URL out, because it may hold a password.
+  database_url = System.get_env("DATABASE_URL", "")
 
-  config :leaderboard, Leaderboard.Repo, database: database_path
+  case URI.parse(database_url) do
+    %URI{scheme: scheme} when scheme in ~w(ecto postgres postgresql) ->
+      config :leaderboard, Leaderboard.Repo,
+        url: database_url,
+        pool_size: String.to_integer(System.get_env("POOL_SIZE") || "10"),
+        socket_options: if(System.get_env("ECTO_IPV6") in ~w(true 1), do: [:inet6], else: [])
+
+    # With two slashes the first folder would be read as a host, so that is refused.
+    %URI{scheme: "sqlite", host: host, path: "/" <> file, query: nil, fragment: nil}
+    when host in [nil, ""] and file != "" ->
+      config :leaderboard, Leaderboard.Repo, database: URI.decode("/" <> file)
+
+    %URI{scheme: "sqlite"} ->
+      raise "a SQLite DATABASE_URL needs three slashes and a full path: sqlite:///data/leaderboard.db"
+
+    _ ->
+      raise """
+      set the environment variable DATABASE_URL to one of these:
+      postgres://USER:PASS@HOST/DATABASE to use Postgres
+      sqlite:///data/leaderboard.db to use SQLite
+      """
+  end
 
   # The secret key base is used to sign/encrypt cookies and other secrets.
   # A default value is used in config/dev.exs and config/test.exs but you

@@ -9,7 +9,7 @@ standings on the TV.
 - The TV shows a podium, points as they land, streaks, comebacks and lead changes.
 - Finish the night to lock the scores. A tie for first can go to a tiebreaker or be shared.
 
-Built with Elixir, [Ash](https://ash-hq.org), Phoenix LiveView and SQLite.
+Built with Elixir, [Ash](https://ash-hq.org), Phoenix LiveView, and Postgres or SQLite.
 
 ## Run it
 
@@ -25,7 +25,12 @@ Open <http://localhost:4000/admin> and sign in with `game night`. There is a dem
 Other devices on your network can use your computer's address in place of `localhost`; open the admin
 page at that address so the links it shows work on them too.
 
-The data is one SQLite file, `.dev/leaderboard.db`, so there is no database server to run.
+`mise run setup` starts its own Postgres, so Docker isn't needed. If something already listens on
+port 5432, that is used instead, with the user and password `postgres`. To use Docker for it, run
+`docker compose up -d db` first.
+
+To use SQLite instead, put `DATABASE=sqlite` in front of any of these commands, as in
+`DATABASE=sqlite mise run dev`. The data is then one file, `.dev/leaderboard.db`.
 
 On a Linux version without a prebuilt Erlang, `mise install` compiles it. That needs a C compiler and
 the OpenSSL headers.
@@ -36,12 +41,22 @@ the OpenSSL headers.
 | `mise run test` | Runs the tests |
 | `mise run ci` | Runs the lint checks and tests that CI runs |
 | `mise run db-reset` | Deletes the development data and starts again with the demo |
-| `mise run stack` | Runs the container image on port 8080 (needs Docker) |
+| `mise run stack` | Runs the container image and its database on port 8080 (needs Docker) |
 
 ## Deploy it
 
-Each release publishes `ghcr.io/joshpaulchan/leaderboard:<version>`. It needs a volume at
-`/data` for its database, and these settings:
+Each release publishes `ghcr.io/joshpaulchan/leaderboard:<version>`. The same image runs on Postgres or
+SQLite, whichever `DATABASE_URL` names:
+
+| `DATABASE_URL` | Database |
+|---|---|
+| `postgres://user:password@host/database` | Postgres 18. `postgresql://` and `ecto://` work too |
+| `sqlite:///data/leaderboard.db` | SQLite, in that file. Mount a volume at `/data`, and note the three slashes |
+
+SQLite is the simpler one: a single file and no server. Choose Postgres if you already run it, or if the
+app can't have a disk of its own. Nothing moves the data from one to the other.
+
+It also needs these settings:
 
 | Variable | Meaning |
 |---|---|
@@ -49,14 +64,16 @@ Each release publishes `ghcr.io/joshpaulchan/leaderboard:<version>`. It needs a 
 | `PHX_HOST` | The host people open, such as `scores.example.com` |
 | `ADMIN_PASSPHRASE` | At least 12 characters. Changing it signs every admin out |
 | `PORT` | Defaults to `8080` |
-| `DATABASE_PATH` | Defaults to `/data/leaderboard.db` |
+| `POOL_SIZE` | Postgres connections to keep open. Defaults to `10` |
 
 - Put it behind a proxy that handles HTTPS, passes WebSockets through and sets `X-Forwarded-Proto`.
-- Run one copy, and stop the old one before starting a new one. The database is a file, and live
-  updates and the sign-in limit aren't shared between copies.
-- Use a local or block volume that user 65532 can write to. SQLite is unsafe on most network file shares.
-- To back it up while it runs, use `sqlite3 leaderboard.db ".backup copy.db"`; don't just copy the file.
-- It runs as user 65532 and writes only to `/data` and `/tmp`, so the rest of the filesystem can be read-only.
+- Run one copy. Live updates and the sign-in limit aren't shared between copies.
+- It runs as user 65532 and writes only to `/tmp`, and to `/data` with SQLite, so the rest of the
+  filesystem can be read-only.
+- With Postgres, the database user must be able to create tables: the app updates them when it starts.
+- With SQLite, stop the old copy before starting a new one. Use a local or block volume that user 65532
+  can write to, since SQLite is unsafe on most network file shares. To back it up while it runs, use
+  `sqlite3 leaderboard.db ".backup copy.db"`; don't just copy the file.
 - `/healthz` says the app is running. `/readyz` says it can also reach the database.
 
 ## How it fits together

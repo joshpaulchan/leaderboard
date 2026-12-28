@@ -1,5 +1,5 @@
 defmodule Leaderboard.Scoring.EventTest do
-  use Leaderboard.DataCase, async: false
+  use Leaderboard.DataCase, async: true
 
   import Leaderboard.Fixtures
 

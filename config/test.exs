@@ -10,9 +10,19 @@ config :ash,
 # The MIX_TEST_PARTITION environment variable can be used
 # to provide built-in test partitioning in CI environment.
 # Run `mix help test` for more information.
-config :leaderboard, Leaderboard.Repo,
-  database: Path.expand("../.dev/test#{System.get_env("MIX_TEST_PARTITION")}.db", __DIR__),
-  pool: Ecto.Adapters.SQL.Sandbox
+config :leaderboard, Leaderboard.Repo, pool: Ecto.Adapters.SQL.Sandbox
+
+if System.get_env("DATABASE") == "sqlite" do
+  config :leaderboard, Leaderboard.Repo,
+    database: Path.expand("../.dev/test#{System.get_env("MIX_TEST_PARTITION")}.db", __DIR__)
+else
+  config :leaderboard, Leaderboard.Repo,
+    username: "postgres",
+    password: "postgres",
+    hostname: "localhost",
+    database: "leaderboard_test#{System.get_env("MIX_TEST_PARTITION")}",
+    pool_size: System.schedulers_online() * 2
+end
 
 config :leaderboard, admin_passphrase: "test passphrase"
 

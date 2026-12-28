@@ -1,5 +1,5 @@
 # A half-played demo night, so there is something to look at. Run with `mise run db-reset`
-# or `mix run priv/repo/seeds.exs`. Does nothing once any night exists.
+# or `mix run priv/seeds.exs`. Does nothing once any night exists.
 alias Leaderboard.Scoring
 alias Leaderboard.Scoring.Actor
 

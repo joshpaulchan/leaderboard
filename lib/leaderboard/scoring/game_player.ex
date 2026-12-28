@@ -3,21 +3,36 @@ defmodule Leaderboard.Scoring.GamePlayer do
   Records that a participant played a game, so "played and got nothing" differs from
   "sat out". Written only by the game and point entry actions.
   """
-  use Ash.Resource,
+  use Leaderboard.Resource,
     domain: Leaderboard.Scoring,
-    data_layer: AshSqlite.DataLayer,
     authorizers: [Ash.Policy.Authorizer]
 
   alias Leaderboard.Scoring.{Event, Game, Participant}
 
-  sqlite do
-    table "game_players"
-    repo Leaderboard.Repo
+  on_postgres do
+    postgres do
+      table "game_players"
+      repo Leaderboard.Repo
 
-    references do
-      reference :event, on_delete: :delete
-      reference :game, on_delete: :delete
-      reference :participant, on_delete: :delete
+      references do
+        reference :event, on_delete: :delete
+        reference :game, on_delete: :delete, match_with: [event_id: :event_id]
+        reference :participant, on_delete: :delete, match_with: [event_id: :event_id]
+      end
+    end
+  end
+
+  # The migration was edited by hand to add the same rules as Postgres.
+  on_sqlite do
+    sqlite do
+      table "game_players"
+      repo Leaderboard.Repo
+
+      references do
+        reference :event, on_delete: :delete
+        reference :game, on_delete: :delete
+        reference :participant, on_delete: :delete
+      end
     end
   end
 

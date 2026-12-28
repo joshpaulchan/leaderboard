@@ -1,5 +1,5 @@
 defmodule Leaderboard.Scoring.PointEntryTest do
-  use Leaderboard.DataCase, async: false
+  use Leaderboard.DataCase, async: true
 
   import Leaderboard.Fixtures
 
@@ -28,32 +28,25 @@ defmodule Leaderboard.Scoring.PointEntryTest do
 
     test "the database itself refuses an entry without a game", c do
       entry = score(c.event, c.game, c.ana, 1)
-
-      assert_raise Exqlite.Error, ~r/NOT NULL constraint failed/, fn ->
-        Repo.query!("update point_entries set game_id = null where id = ?", [
-          entry.id
-        ])
-      end
+      assert refused(entry, game_id: nil) =~ ~r/not_null_violation|NOT NULL constraint/
     end
 
     test "the database itself refuses a participant from another night", c do
       entry = score(c.event, c.game, c.ana, 1)
       {_other, [stranger | _]} = night()
 
-      assert_raise Exqlite.Error, ~r/FOREIGN KEY constraint failed/, fn ->
-        Repo.query!("update point_entries set participant_id = ? where id = ?", [
-          stranger.id,
-          entry.id
-        ])
-      end
+      assert refused(entry, participant_id: stranger.id) =~
+               ~r/foreign_key_violation|FOREIGN KEY constraint/
     end
 
     test "the database itself refuses zero points", c do
       entry = score(c.event, c.game, c.ana, 1)
+      assert refused(entry, points: 0) =~ "points_not_zero"
+    end
 
-      assert_raise Exqlite.Error, ~r/CHECK constraint failed: points_not_zero/, fn ->
-        Repo.query!("update point_entries set points = 0 where id = ?", [entry.id])
-      end
+    test "the database itself refuses a reversal of nothing", c do
+      entry = score(c.event, c.game, c.ana, 1)
+      assert refused(entry, kind: :reversal) =~ "only_reversals_reverse"
     end
 
     test "rejects a participant from another night", c do
@@ -162,5 +155,15 @@ defmodule Leaderboard.Scoring.PointEntryTest do
   defp player_ids(game) do
     Ash.load!(game, :game_players, authorize?: false).game_players
     |> Enum.map(& &1.participant_id)
+  end
+
+  # Changes the row without going through the app, and returns the database's complaint.
+  defp refused(entry, changes) do
+    Scoring.PointEntry
+    |> where(id: ^entry.id)
+    |> Repo.update_all(set: changes)
+    |> then(&flunk("saved: #{inspect(&1)}"))
+  rescue
+    error in [Postgrex.Error, Exqlite.Error] -> Exception.message(error)
   end
 end

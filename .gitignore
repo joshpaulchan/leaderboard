@@ -36,5 +36,5 @@ npm-debug.log
 /assets/node_modules/
 
 
-# Local databases.
+# Local Postgres data.
 /.dev/

@@ -6,9 +6,19 @@ config :ash,
 
 # Configure your database
 config :leaderboard, Leaderboard.Repo,
-  database: Path.expand("../.dev/leaderboard.db", __DIR__),
   stacktrace: true,
   show_sensitive_data_on_connection_error: true
+
+if System.get_env("DATABASE") == "sqlite" do
+  config :leaderboard, Leaderboard.Repo, database: Path.expand("../.dev/leaderboard.db", __DIR__)
+else
+  config :leaderboard, Leaderboard.Repo,
+    username: "postgres",
+    password: "postgres",
+    hostname: "localhost",
+    database: "leaderboard_dev",
+    pool_size: 10
+end
 
 # For development, we disable any cache and enable
 # debugging and code reloading.

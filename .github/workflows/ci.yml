@@ -14,13 +14,16 @@ concurrency:
 
 jobs:
   checks:
-    name: ${{ matrix.task }}
+    name: ${{ matrix.task }} (${{ matrix.database }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         task: [lint, test]
+        database: [postgres, sqlite]
+    env:
+      DATABASE: ${{ matrix.database }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -33,7 +36,7 @@ jobs:
           path: |
             deps
             _build
-          key: mix-${{ matrix.task }}-${{ hashFiles('mise.toml', 'mix.lock') }}
+          key: mix-${{ matrix.task }}-${{ matrix.database }}-${{ hashFiles('mise.toml', 'mix.lock') }}
       - run: mix local.hex --force && mix local.rebar --force && mix deps.get
       - run: mise run ${{ matrix.task }}
 

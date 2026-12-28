@@ -7,6 +7,7 @@ defmodule Leaderboard.MixProject do
       version: "0.1.0",
       elixir: "~> 1.17",
       elixirc_paths: elixirc_paths(Mix.env()),
+      build_path: build_path(System.get_env("DATABASE")),
       start_permanent: Mix.env() == :prod,
       aliases: aliases(),
       deps: deps(),
@@ -15,6 +16,10 @@ defmodule Leaderboard.MixProject do
       consolidate_protocols: Mix.env() != :dev
     ]
   end
+
+  # The database is chosen when compiling, so each one has its own build.
+  defp build_path("sqlite"), do: "_build/sqlite"
+  defp build_path(_), do: "_build"
 
   # Configuration for the OTP application.
   #
@@ -42,6 +47,7 @@ defmodule Leaderboard.MixProject do
   defp deps do
     [
       {:sourceror, "~> 1.8", only: [:dev, :test]},
+      {:ash_postgres, "~> 2.0"},
       {:ash_sqlite, "~> 0.3.1"},
       {:simple_sat, "~> 0.1"},
       {:ash_phoenix, "~> 2.0"},
@@ -50,6 +56,7 @@ defmodule Leaderboard.MixProject do
       {:phoenix, "~> 1.8.19"},
       {:phoenix_ecto, "~> 4.5"},
       {:ecto_sql, "~> 3.13"},
+      {:postgrex, ">= 0.0.0"},
       {:phoenix_html, "~> 4.1"},
       {:phoenix_live_reload, "~> 1.2", only: :dev},
       {:phoenix_live_view, "~> 1.2.0"},
@@ -80,8 +87,8 @@ defmodule Leaderboard.MixProject do
   # See the documentation for `Mix` for more info on aliases.
   defp aliases do
     [
-      setup: ["deps.get", "ash.setup", "assets.setup", "assets.build", "run priv/repo/seeds.exs"],
-      "ecto.setup": ["ecto.create", "ecto.migrate", "run priv/repo/seeds.exs"],
+      setup: ["deps.get", "ash.setup", "assets.setup", "assets.build", "run priv/seeds.exs"],
+      "ecto.setup": ["ecto.create", "ecto.migrate", "run priv/seeds.exs"],
       "ecto.reset": ["ecto.drop", "ecto.setup"],
       test: ["ash.setup --quiet", "test"],
       "assets.setup": ["tailwind.install --if-missing", "esbuild.install --if-missing"],

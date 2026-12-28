@@ -1,0 +1,19 @@
+#!/bin/sh
+# Updates the tables, then starts the build for the database that DATABASE_URL names.
+set -eu
+
+case "${DATABASE_URL:-}" in
+  ecto://* | postgres://* | postgresql://*) build=postgres ;;
+  sqlite:*) build=sqlite ;;
+  *)
+    # The value isn't shown, because it may hold a password.
+    echo "Set DATABASE_URL to one of these:" >&2
+    echo "  postgres://USER:PASS@HOST/DATABASE  to use Postgres" >&2
+    echo "  sqlite:///data/leaderboard.db       to use SQLite" >&2
+    exit 1
+    ;;
+esac
+
+cd -P -- "$(dirname -- "$0")/$build/bin"
+./migrate
+exec ./server
