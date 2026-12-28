@@ -17,6 +17,11 @@ if docker run --rm leaderboard:dev >/dev/null 2>&1; then
   exit 1
 fi
 echo "ok   refuses to start without a database"
+if docker run --rm --env DATABASE_URL=mysql://db/app leaderboard:dev >/dev/null 2>&1; then
+  echo "FAIL starts with a database it doesn't support"
+  exit 1
+fi
+echo "ok   refuses a database it doesn't support"
 
 for app in app app-sqlite; do
   echo "--- $app"

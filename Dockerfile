@@ -1,5 +1,5 @@
-# Builds the app for each database and copies both into a small image, which starts the one its
-# settings name. Settings come from the environment; see README.md.
+# Builds the app for each database and copies both into a small image, which starts the one
+# that DATABASE_URL names. Settings come from the environment; see README.md.
 # Keep these versions in step with mise.toml.
 ARG ELIXIR_VERSION=1.20.5
 ARG OTP_VERSION=29.2.1

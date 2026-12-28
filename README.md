@@ -46,12 +46,12 @@ the OpenSSL headers.
 ## Deploy it
 
 Each release publishes `ghcr.io/joshpaulchan/leaderboard:<version>`. The same image runs on Postgres or
-SQLite. Set one of these to choose; it won't start with neither or both:
+SQLite, whichever `DATABASE_URL` names:
 
-| Variable | Database |
+| `DATABASE_URL` | Database |
 |---|---|
-| `DATABASE_URL` | Postgres 18, such as `ecto://user:password@host/database` |
-| `DATABASE_PATH` | SQLite, such as `/data/leaderboard.db`, with a volume at `/data` |
+| `postgres://user:password@host/database` | Postgres 18. `postgresql://` and `ecto://` work too |
+| `sqlite:///data/leaderboard.db` | SQLite, in that file. Mount a volume at `/data`, and note the three slashes |
 
 SQLite is the simpler one: a single file and no server. Choose Postgres if you already run it, or if the
 app can't have a disk of its own. Nothing moves the data from one to the other.

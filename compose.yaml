@@ -40,14 +40,14 @@ services:
         condition: service_healthy
     environment:
       <<: *settings
-      DATABASE_URL: ecto://postgres:postgres@db/postgres
+      DATABASE_URL: postgres://postgres:postgres@db/postgres
 
   app-sqlite:
     <<: *app
     profiles: [sqlite]
     environment:
       <<: *settings
-      DATABASE_PATH: /data/leaderboard.db
+      DATABASE_URL: sqlite:///data/leaderboard.db
     volumes:
       - sqlite:/data
 

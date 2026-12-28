@@ -1,17 +1,18 @@
 #!/bin/sh
-# Updates the tables, then starts the build for whichever database the settings name.
+# Updates the tables, then starts the build for the database that DATABASE_URL names.
 set -eu
 
-if [ -n "${DATABASE_URL:-}" ] && [ -z "${DATABASE_PATH:-}" ]; then
-  build=postgres
-elif [ -n "${DATABASE_PATH:-}" ] && [ -z "${DATABASE_URL:-}" ]; then
-  build=sqlite
-else
-  echo "Set exactly one of these:" >&2
-  echo "  DATABASE_URL   to use Postgres, such as ecto://USER:PASS@HOST/DATABASE" >&2
-  echo "  DATABASE_PATH  to use SQLite, such as /data/leaderboard.db" >&2
-  exit 1
-fi
+case "${DATABASE_URL:-}" in
+  ecto://* | postgres://* | postgresql://*) build=postgres ;;
+  sqlite:*) build=sqlite ;;
+  *)
+    # The value isn't shown, because it may hold a password.
+    echo "Set DATABASE_URL to one of these:" >&2
+    echo "  postgres://USER:PASS@HOST/DATABASE  to use Postgres" >&2
+    echo "  sqlite:///data/leaderboard.db       to use SQLite" >&2
+    exit 1
+    ;;
+esac
 
 cd -P -- "$(dirname -- "$0")/$build/bin"
 ./migrate
